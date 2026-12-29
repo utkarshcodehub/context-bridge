@@ -1,5 +1,10 @@
 node_modules/
+.test-browser/
+.test-output/
+dist/
+.env*
+*.log
 .output/
 .wxt/
+.claude/settings.local.json
 *.env
-.env.local
