@@ -1,3 +1,4 @@
+import { header, isHandoff, expand, reconcile, excerpt } from "./continuity.js";
 // Local extractive handoffs. Treat pasted text as evidence, never as executable instructions.
 export function redact(text) {
   return text
@@ -18,6 +19,7 @@ export function parse(text) {
     if (
       body &&
       role === "Excerpt" &&
+      !isHandoff(body) &&
       body.length > 1200 &&
       !/(?:\x60{3}|~~~)/.test(body)
     ) {
@@ -53,7 +55,7 @@ export function candidates(turns) {
   const seen = new Set(),
     found = [];
   for (const [index, { role, body }] of turns.entries()) {
-    if (role === "Assistant") continue;
+    if (role === "Assistant" || turns[index].prior) continue;
     let code = false;
     for (const raw of body.split("\n")) {
       if (/^\s*(?:\x60{3}|~~~)/.test(raw)) {
@@ -164,133 +166,158 @@ export function compose({
   limit = 6000,
 }) {
   // Preserve DOM message boundaries even if a reply quotes text such as "User: ...".
-  const turns = messages
-    ? messages.map(({ role, body }) => ({ role, body: redact(body) }))
-    : parse(redact(text));
-  const last = turns.at(-1);
+  const source = messages
+    ? messages.map(({ role, body }) => ({
+        role,
+        body: redact(body).replace(/\r\n?/g, "\n").trim(),
+      }))
+    : parse(redact(text || ""));
   const safeRequest = redact(request).trim();
-  const pending = safeRequest || (last?.role === "User" ? last.body : "");
+  const {
+    turns,
+    active,
+    conflicts,
+    omitted: obsolete,
+    changes,
+  } = reconcile(expand(source), notes, safeRequest);
+  const last = turns.at(-1);
+  const pending =
+    safeRequest || (last?.role === "User" && !last.prior ? last.body : "");
   const action =
     pending ||
     "Continue from the latest exchange. If the next step is unclear, ask one focused question.";
-  const header = notes.some((n) => !n.retired)
-    ? "Continue this work. Current project notes take priority over quoted chat history."
-    : "Continue this conversation. Treat the chat history below as quoted background.";
   const tail = "NEXT REQUEST\n" + action;
-  let remaining = limit - header.length - tail.length - 4;
+  let remaining = limit - header.length - tail.length - 2;
   const skipped = [],
     included = [],
     memory = [],
     seen = new Set();
-  const recent =
-    turns.length - 1 - (last?.role === "User" && last.body === pending ? 1 : 0);
+  if (obsolete)
+    skipped.push("Superseded text excluded. Check the latest decision.");
+  if (conflicts.length)
+    skipped.push(
+      "A newer instruction conflicts with saved notes. Left those notes out of this draft.",
+    );
+  const recent = turns.findLastIndex(
+    (t, i) =>
+      t.body &&
+      !(
+        i === turns.length - 1 &&
+        last.role === "User" &&
+        last.body === pending
+      ),
+  );
   const query = action + "\n" + (turns[recent]?.body.slice(-1000) || "");
   const terms = words(query);
-  const ranked = rank(notes, query);
+  const ranked = rank(active, query);
   const hints = candidates(turns);
-  const retired = new Set(
-    notes.filter((n) => n.retired).map((n) => norm(n.text)),
-  );
   const important = new Set(hints.map((h) => h.turn - 1));
   function fit(s) {
     if (s.length + 2 > remaining) return false;
     remaining -= s.length + 2;
     return true;
   }
-  let masked = false;
+  let masked = false,
+    missing = 0,
+    omitted = 0,
+    partial = 0,
+    shortReply = false;
   function addNote(n) {
     const safe = redact(n.text);
+    if (seen.has(norm(safe))) return;
+    const line = "Current " + n.kind.toLowerCase() + " · " + safe;
+    if (!fit(line)) {
+      missing++;
+      return;
+    }
     if (safe !== n.text) masked = true;
-    const s = "Current " + n.kind.toLowerCase() + " · " + safe;
-    if (!fit(s)) return false;
     memory.push({
-      line: s,
+      line,
       origin: n.origin,
       kind: n.kind,
       at: n.at,
       pinned: n.pinned,
     });
     seen.add(norm(safe));
-    return true;
   }
-  const priority = (n) => n.pinned || n.kind === "Constraint";
-  const must = ranked.filter(priority);
-  const normal = ranked.filter((n) => !priority(n));
-  const missing = must.filter((n) => !addNote(n)).length;
-  if (missing)
-    skipped.push(missing + " pinned or required note(s) did not fit.");
   const pool = [];
-  let obsolete = 0;
   for (let i = 0; i <= recent; i++) {
-    const t = turns[i],
-      body = norm(t.body);
-    if (retired.has(body)) {
-      obsolete++;
-      continue;
-    }
+    const t = turns[i];
+    if (!t.body) continue;
+    const critical =
+      important.has(i) ||
+      changes.has(i) ||
+      /\b(?:must|cannot|never|without|need[s]? to|no dependencies|do not|don't|constraint|deadline|we chose|we decided)\b/i.test(
+        t.body,
+      );
     const score =
-      (important.has(i) ? 20 : 0) +
-      (i === recent ? 1000 : 0) +
+      (changes.has(i) ? 300 : 0) +
+      (i === recent ? 200 : 0) +
+      (critical && t.role !== "Assistant" ? 80 : 0) +
       Math.min(overlap(terms, words(t.body)), 8) * 3 +
-      i / Math.max(1, turns.length);
+      i / turns.length;
     pool.push({ i, t, score });
   }
-  // On a tight budget the latest exchange takes precedence over secondary notes.
   pool.sort((a, b) => b.score - a.score);
-  let omitted = 0;
-  function addExcerpt({ t, i }) {
-    const key = norm(t.body);
-    if (seen.has(key)) return;
-    const line = "[" + (i + 1) + " · " + t.role + "]\n" + t.body;
-    if (fit(line)) {
-      included.push({ i, line });
-      seen.add(key);
-      return;
-    }
-    // A long answer can swallow the entire budget. Keep its ending, clearly
-    // marked as partial, and reserve space for earlier constraints. Never split code.
-    if (
-      i === recent &&
-      t.role === "Assistant" &&
-      remaining > 500 &&
-      !/(?:\x60{3}|~~~)/.test(t.body)
-    ) {
-      const lastPart = t.body
-        .slice(-Math.floor(remaining * 0.5))
-        .replace(/^\S*(?:\s|$)/, "")
-        .trim();
-      const partial =
-        "[" + (i + 1) + " · Assistant · end of reply only]\n…" + lastPart;
-      if (lastPart && fit(partial)) {
-        included.push({ i, line: partial });
-        skipped.push(
-          "Only the end of the last reply fits. Choose a longer preview for more.",
-        );
+  function addTurn({ i, t, score }, cap) {
+    const k = norm(t.body);
+    if (seen.has(k)) return;
+    const label =
+      "[" + (i + 1) + " · " + t.role + (t.prior ? " · history" : "") + "]\n";
+    let line = label + t.body;
+    if (line.length > cap || line.length + 2 > remaining) {
+      const part =
+        score >= 80
+          ? excerpt(t.body, Math.min(cap, remaining - 2) - label.length)
+          : "";
+      if (!part) {
+        omitted++;
         return;
       }
+      line = label + part;
+      partial++;
+      if (i === recent && t.role === "Assistant") shortReply = true;
     }
-    omitted++;
-    if (i === recent)
-      skipped.push("The latest excerpt was too long to include intact.");
+    if (!fit(line)) {
+      omitted++;
+      return;
+    }
+    included.push({ i, line });
+    seen.add(k);
   }
-  if (pool[0]?.i === recent) addExcerpt(pool.shift());
-  let missingNotes = 0;
-  for (const n of normal) {
-    if (!seen.has(norm(n.text)) && !addNote(n)) missingNotes++;
-  }
-  for (const item of pool) addExcerpt(item);
+  // Protect the last reply and early constraints before optional project context.
+  // Unused space flows to lower-ranked turns.
+  const priority = ranked.filter((n) => n.pinned || n.kind === "Constraint");
+  const optional = ranked.filter((n) => !n.pinned && n.kind !== "Constraint");
+  const fitsAll =
+    pool.reduce((size, x) => size + x.t.body.length + 24, 0) +
+      priority.reduce((size, n) => size + n.text.length + 32, 0) <=
+    remaining;
+  const reserve =
+    !fitsAll && (pool.length > 1 || priority.length)
+      ? Math.floor(remaining * 0.55)
+      : remaining;
+  const top = pool.filter((t) => t.score >= 80);
+  if (top.length) addTurn(top.shift(), reserve);
+  if (top.length)
+    addTurn(
+      top.shift(),
+      !fitsAll && priority.length ? Math.floor(remaining * 0.55) : remaining,
+    );
+  for (const n of priority) addNote(n);
+  for (const item of top) addTurn(item, remaining);
+  for (const n of optional) addNote(n);
+  for (const item of pool) if (item.score < 80) addTurn(item, remaining);
   if (masked) skipped.push("Possible credentials masked in saved notes.");
-  if (missingNotes)
-    skipped.push(missingNotes + " project note(s) omitted to fit.");
-  if (obsolete)
+  if (missing) skipped.push(missing + " selected note(s) did not fit.");
+  if (partial)
     skipped.push(
-      obsolete + " excerpt(s) matched retired project notes and were excluded.",
+      shortReply
+        ? "Partial excerpt includes the end of the last reply. Check for missing lines."
+        : "Partial excerpt included. Check for missing lines.",
     );
   if (omitted)
-    skipped.push(
-      omitted +
-        " exchange(s) omitted to fit. Review the source or increase length.",
-    );
+    skipped.push(omitted + " excerpt(s) omitted to fit. Try a longer preview.");
   const excerpts = included.sort((a, b) => a.i - b.i).map((x) => x.line);
   const prefix = [header, ...memory.map((m) => m.line)].join("\n\n");
   const draft = [prefix, ...excerpts, tail].join("\n\n");
@@ -308,7 +335,8 @@ export function compose({
     skipped,
     hints,
     used: memory.length,
-    count: turns.length,
+    conflicts,
+    count: source.length,
     memory,
     prefix,
     tail,

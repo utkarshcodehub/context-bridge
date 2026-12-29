@@ -92,11 +92,11 @@ test("oversize request is preserved and flagged", () => {
   assert(draft.includes("x".repeat(3100)));
   assert.match(skipped.join(), /exceeds/);
 });
-test("oversize code block cannot disappear without a warning", () => {
+test("oversize code has a labelled partial excerpt and a warning", () => {
   const text = "```js\n" + "abc ".repeat(3000) + "\n```";
   assert.match(
     compose({ text, limit: 2000 }).skipped.join(),
-    /No source text fits/,
+    /Partial excerpt/,
   );
 });
 test("user task has priority over latest quoted request", () => {

@@ -97,7 +97,11 @@ test("masked notes and limited budget", () => {
   });
   assert.doesNotMatch(draft.draft, /example/);
   assert.match(draft.draft, /redacted/);
-  assert.equal(compose({ text: "Assistant: " + "x".repeat(12000) }).draft, "");
+  const long = compose({
+    text: "Assistant: " + "x".repeat(12000) + "last line",
+  });
+  assert(long.draft.length <= 6000 && long.draft.includes("last line"));
+  assert(long.skipped.length);
 });
 test("local summary is optional and preserves project notes and exact request", async () => {
   const input = compose({
