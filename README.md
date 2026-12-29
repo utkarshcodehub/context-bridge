@@ -4,9 +4,9 @@ A Chrome side panel for continuing an interrupted AI conversation in another too
 
 ## Run the extension
 
-**Upgrading an existing unpacked v1 install**
+**Upgrading an existing unpacked install**
 
-If Chrome originally loaded the repository's `.output/chrome-mv3` folder, open `chrome://extensions` and click **Reload** on that same Context Bridge card. Reopen any old chat tabs that still have the previous content scripts. Avoid uninstalling first because the old local data can be lost. The original source remains on the v1 branch.
+If Chrome originally loaded the repository's `.output/chrome-mv3` folder, open `chrome://extensions` and click **Reload** on that same Context Bridge card. Reopen any old chat tabs that still have the previous content scripts. Avoid uninstalling first because the old local data can be lost. The original v1 source is preserved in Git. For installs loaded from an extracted ZIP, update the contents of that same folder before reloading.
 
 **New installation**
 
@@ -14,19 +14,24 @@ Use desktop Chrome 116 or newer. Open `chrome://extensions`, turn on **Developer
 
 Click the pinned toolbar icon, or use **Alt+Shift+B** if available. You can change the shortcut at `chrome://extensions/shortcuts`.
 
-## First handoff
+## Move a chat after you hit a limit
 
-1. Click **Try an example**, paste selected messages, import a UTF-8 text or Markdown file up to 1 MB, or highlight text on a webpage and right-click **Send selection to Context Bridge**. Paste directly to preserve formatting if the selection loses line breaks.
-2. Add the unanswered question under **Next request** if it is missing. Choose **Just this once** for temporary use. To keep project notes, create or select a project. A unique project name or known GitHub repository in the text can prompt a suggestion.
-3. Click **Review handoff**. Check omissions, current notes and private details. Edit the draft or change its length. On compatible devices Chrome can optionally summarize the selected excerpts locally in English. This may require a large browser-managed model download.
-4. Select ChatGPT, Claude or Gemini and click **Copy & open**. Paste into the new conversation, review and send it yourself. For other tools choose **Copy only**. If clipboard writing fails, copy the selected text with the keyboard.
+1. Stay on the conversation. Click the **Context Bridge** toolbar icon on the Claude, ChatGPT or Gemini tab.
+2. Click **Use current chat**. Check the message count and editable draft. The extension reads the messages currently rendered in the tab without asking the original assistant to respond.
+3. Click **Copy context** to stay on the source page, or choose a destination and click **Copy & open** to open it in a new tab. Paste the draft with Ctrl+V or ⌘V and send when ready.
+
+If you switched tabs with the panel open, click the toolbar icon on the new tab to grant access there. If messages are missing, load them in the original chat and try again. For a different site, use **Paste or import a chat**, or select text and right-click **Send selection to Context Bridge**. UTF-8 .txt and .md files up to 1 MB are supported.
+
+**Add a next step or project notes** lets you specify the unfinished request and include saved decisions before reading a chat. Use **Edit input** to change the source. After a manual edit, choose **Preview context**. **Try a sample chat** only shows a sample draft.
+
+The preview highlights skipped text and lets you increase the length. Check for sensitive details before copying. Chrome can optionally summarize the selected excerpts locally in English on compatible devices, which can require a large browser-managed download.
 
 ## Project memory
 
 - Review the suggested decisions, goals, constraints and progress. Saving is explicit. Use **Replaces** when a new decision changes the previous one. Retired versions stay in history and can be restored. Verify the project before including private information.
-- In **Memory**, search, pin, edit, retire or forget individual notes. Open **Included project notes** in the handoff to inspect the labels and dates of the saved notes used. These are user-editable references.
+- In **Projects**, search, pin, edit, retire or forget individual notes. Open **Included project notes** in the handoff to inspect the labels and dates of the saved notes used. These are user-editable references.
 - **Export notes** creates an unencrypted JSON backup of active notes. Use **Import project backup** to review and restore into a new project. This does not include full chats, previous revisions or keys.
-- Same-profile upgrades can show **Review summaries** in **Memory**. Choose a v1 summary, select the items to keep and import. Verify the new project before using **Clear v1 data**, which permanently removes all v1 records and the saved Groq key. Import does not remove the originals. A separate extension ID or browser profile cannot access the old storage.
+- Same-profile upgrades can show **Review summaries** in **Projects**. Choose a v1 summary, select the items to keep and import. Verify the new project before using **Clear v1 data**, which permanently removes all v1 records and the saved Groq key. Import does not remove the originals. A separate extension ID or browser profile cannot access the old storage.
 
 ## Development
 
@@ -38,9 +43,9 @@ npm run browser:install
 npm run check
 ```
 
-- `npm run build` creates the unpacked directory and `dist/Context-Bridge-2.0.0.zip`. The build checks that the ZIP round-trips each runtime file and preserves a legacy 0.x unpacked build before replacing it.
+- `npm run build` creates the unpacked directory and `dist/Context-Bridge-2.1.0.zip`. The build checks that the ZIP round-trips each runtime file and preserves a legacy 0.x unpacked build before replacing it.
 - `npm test` runs the rule, memory, migration and summary tests. `npm run test:browser` uses an isolated Chromium profile with the unpacked build. Use `npm run eval` for the offline comparison. Browser test screenshots stay in `.test-output/`.
-- `extension/worker.js` receives explicit selections. `panel.js` coordinates the editor, per-project storage and browser actions. `engine.js` selects relevant excerpts and preserves the request. `memory.js` manages revisions and imports. `ai.js` wraps Chrome's optional summarizer.
+- `extension/worker.js` opens the panel and receives explicit selections. `capture.js` reads loaded messages on demand. `quick.js` manages current-tab actions and copy feedback. `panel.js` coordinates the editor, per-project storage and browser actions. `engine.js` selects relevant excerpts and preserves the request. `memory.js` manages revisions and imports. `ai.js` wraps Chrome's optional summarizer.
 - `npm run format` formats source and tests. Committed icons can optionally be regenerated with Python and Pillow using `python scripts/icons.py`.
 
 ## Limits

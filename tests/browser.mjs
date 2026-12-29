@@ -36,6 +36,9 @@ try {
   await page.goto("chrome-extension://" + base + "/panel.html");
   await $("project").locator("option").first().waitFor({ state: "attached" });
   await shot("start");
+  await click("capture");
+  await $("captureError").waitFor();
+  assert(await $("manual").evaluate((e) => e.open));
   await $("file").setInputFiles({
     name: "example.md",
     mimeType: "text/markdown",
@@ -46,11 +49,11 @@ try {
   );
   await click("clear");
   await click("example");
-  await click("prepare");
   await shot("review");
   assert.match(await $("draft").inputValue(), /NEXT REQUEST\nWrite a test/);
   assert.deepEqual(await store(), {});
   await click("back");
+  await $("extras").locator("summary").click();
   await click("create");
   await page.locator("dialog input").fill("Study app");
   await click("ok");
@@ -106,6 +109,7 @@ try {
     assert.equal(copy, "Edited handoff");
   }
   await click("restart");
+  await $("extras").locator("summary").click();
   await click("create");
   await page.locator("dialog input").fill("Second project");
   await click("ok");
@@ -261,7 +265,6 @@ try {
   });
   await page.reload();
   await click("example");
-  await click("prepare");
   const before = await $("draft").inputValue();
   await click("shorten");
   await page.waitForFunction(() =>

@@ -533,3 +533,150 @@ select {
     margin-top: 12px;
   }
 }
+
+.captureBox {
+  text-align: center;
+}
+#captureHint {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 11px auto 0;
+  max-width: 345px;
+}
+#sites {
+  margin-top: 6px;
+}
+#capture {
+  margin-top: 16px;
+  font-size: 15px;
+}
+#manualLine {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 15px 0;
+}
+#manualLine::before,
+#manualLine::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+#manual,
+#extras {
+  margin: 9px 0 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+#manual > summary,
+#extras > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  gap: 10px;
+}
+#manual > summary:after,
+#extras > summary:after {
+  content: "";
+  height: 7px;
+  width: 7px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  margin: 0 5px 4px 0;
+  flex: none;
+}
+#manual[open] > summary:after,
+#extras[open] > summary:after {
+  transform: rotate(225deg);
+  margin-top: 6px;
+}
+#manual[open],
+#extras[open] {
+  padding: 0 12px 12px;
+}
+#manual[open] > summary,
+#extras[open] > summary {
+  margin-inline: -12px;
+}
+#manual .label,
+#extras > label:first-of-type {
+  margin-top: 2px;
+}
+#example {
+  font-size: 13px;
+  padding: 10px;
+  margin-top: 10px;
+}
+#captureError {
+  white-space: normal;
+}
+#captureInfo {
+  line-height: 1.5;
+}
+#review .dest {
+  margin-top: 9px;
+  grid-template-columns: 1fr 1fr;
+}
+#go {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--accent);
+}
+#go:hover {
+  background: var(--pill);
+}
+#pasteHint.success {
+  background: var(--pill);
+  color: var(--accent);
+  padding: 11px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#review #copy {
+  margin-top: 11px;
+}
+#summary {
+  overflow-wrap: anywhere;
+}
+#budget {
+  max-width: 58%;
+}
+#review #draft {
+  margin-top: 12px;
+  height: clamp(160px, 29vh, 370px);
+  min-height: 135px;
+}
+#review .notice {
+  white-space: pre-line;
+}
+#review .dest select {
+  padding: 10px 7px;
+}
+#review .dest button {
+  padding: 8px 4px;
+  font-size: 13px;
+}
+@media (max-width: 320px) {
+  #review .dest {
+    grid-template-columns: 1fr 1fr;
+  }
+  #back {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 275px) {
+  #review .dest {
+    grid-template-columns: 1fr;
+  }
+}

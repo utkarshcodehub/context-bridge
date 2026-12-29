@@ -1,3 +1,4 @@
+import { installCapture } from "./quick.js";
 import {
   revision,
   restore,
@@ -19,6 +20,8 @@ const targets = {
   Gemini: "https://gemini.google.com/app",
 };
 const paths = {
+  chat: "M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H3V5a1 1 0 0 1 1-1zm4 5h8m-8 4h5",
+  copy: "M8 8h12v13H8zM4 16V3h12",
   arrow: "M3 12h18m-7-7 7 7-7 7",
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
 };
@@ -72,19 +75,19 @@ $("help").onclick = () =>
     [
       el(
         "p",
-        "Paste the relevant chat, or highlight text and right-click to send it here. Labels like User: and Assistant: help separate speakers.",
+        "On Claude, ChatGPT or Gemini, open the toolbar icon and choose Use current chat. Only loaded messages are read. Scroll back first if older messages are missing.",
       ),
       el(
         "p",
-        "Bridge uses local text rules. It cannot see missing messages, attachments or hidden context. Review the draft for sensitive details.",
+        "Check the preview. Copy context puts it on your clipboard. Copy & open also opens the chosen assistant. Paste it yourself and check for private details before sending.",
       ),
       el(
         "p",
-        "Your projects and approved notes stay in this Chrome profile. Any v1 records remain until cleared from Memory. Close the panel to discard temporary input. Copying replaces your clipboard. Pasting shares the draft with the destination.",
+        "Your projects and approved notes stay in this Chrome profile. Any v1 records remain until cleared from Projects. Close the panel to discard temporary input. Copying replaces your clipboard. Pasting shares the draft with the destination.",
       ),
       el(
         "p",
-        "Use Memory to change, retire or delete saved notes. Optional Chrome AI runs on your device where supported. No account, analytics or hosted AI calls.",
+        "Use Projects to change or delete notes. Retire keeps a note in history and stops using it. Optional Chrome AI runs on your device where supported. No account, analytics or hosted AI calls.",
       ),
     ],
     "Got it",
@@ -152,6 +155,11 @@ $("library").onclick = () => {
 };
 function scope() {
   const p = project(selected);
+  $("prepare").hidden = !(
+    $("source").value.trim() ||
+    $("task").value.trim() ||
+    p?.notes.some((n) => !n.retired)
+  );
   $("scope").textContent = p
     ? p.notes.filter((n) => !n.retired).length +
       " active notes · Review before sharing"
@@ -248,6 +256,7 @@ $("use").onclick = () => {
     $("restart").click();
   }
   choose($("manage").value);
+  $("extras").open = true;
   show("start");
 };
 $("erase").onclick = () => {
@@ -442,6 +451,7 @@ function reviewHints() {
   }
 }
 function updateInput() {
+  quick.sync();
   const len = $("source").value.length;
   $("counter").textContent = len
     ? len.toLocaleString() + " characters"
@@ -451,6 +461,7 @@ function updateInput() {
   scope();
 }
 $("source").oninput = updateInput;
+$("task").oninput = scope;
 $("readFile").onclick = () => $("file").click();
 $("file").onchange = async () => {
   const file = $("file").files[0];
@@ -466,6 +477,8 @@ $("example").onclick = () => {
   $("source").value =
     "User: We are building an offline study app.\nAssistant: How about a cloud database?\nUser: It must work without an internet connection.\nUser: We chose SQLite for the demo.\nAssistant: The schema is ready. The students table has a unique email column.\nUser: Write a test for duplicate email addresses.";
   updateInput();
+  quick.sample();
+  review();
 };
 $("clear").onclick = () => {
   $("source").value = "";
@@ -480,18 +493,23 @@ function setSize() {
     Math.ceil(length / 4).toLocaleString() +
     " tokens";
 }
-$("draft").oninput = setSize;
+$("draft").oninput = () => {
+  setSize();
+  quick.resetCopy();
+};
 function review() {
   const p = project(selected),
     raw = $("source").value,
     task = $("task").value;
   if (!raw.trim() && !task.trim() && !p?.notes.some((n) => !n.retired)) {
     toast("Paste a conversation or enter your next request.");
+    $("manual").open = true;
     $("source").focus();
     return;
   }
   const key = JSON.stringify([
     raw,
+    quick.input?.site,
     task,
     selected,
     $("budget").value,
@@ -515,6 +533,7 @@ function review() {
   draftNotes = JSON.stringify(p?.notes || []);
   prepared = compose({
     text: redact(raw),
+    messages: quick.input?.turns,
     request: redact(task),
     notes: p?.notes,
     limit: Number(originalBudget),
@@ -523,13 +542,7 @@ function review() {
     prepared.skipped.unshift(
       "Possible credentials masked. Check for other private details.",
     );
-  $("summary").textContent =
-    (p ? p.name : "One time") +
-    " · " +
-    prepared.count +
-    " excerpts · " +
-    prepared.used +
-    " saved notes included";
+  quick.describe(prepared, p);
   $("warnings").hidden = !prepared.skipped.length;
   $("warnings").textContent = prepared.skipped.join("\n");
   $("draft").value = activeDraft = prepared.draft;
@@ -543,7 +556,10 @@ function review() {
 }
 $("prepare").onclick = review;
 $("budget").onchange = review;
-$("back").onclick = () => show("start");
+$("back").onclick = () => {
+  $("manual").open = !!$("source").value;
+  show("start");
+};
 $("restart").onclick = () => {
   $("source").value =
     $("task").value =
@@ -556,6 +572,7 @@ $("restart").onclick = () => {
   $("evidence").replaceChildren();
   $("discard").click();
   prepared = null;
+  quick.reset();
   choose("");
   updateInput();
   reviewHints();
@@ -582,11 +599,12 @@ async function copy(open) {
     $("draft").select();
     return toast("Press Ctrl+C or ⌘C to copy the selected draft.");
   }
-  if (!open) return toast("Handoff copied");
+  if (!open) return quick.copied(false);
   try {
     await chrome.tabs.create({ url: targets[$("destination").value] });
-    toast("Copied. Paste into your new chat.");
+    quick.copied(true);
   } catch {
+    quick.copied(false);
     toast("Copied. Open your destination manually.");
   }
 }
@@ -595,6 +613,7 @@ $("go").onclick = () => copy(true);
 function receive({ selection }) {
   if (!selection) return;
   if (page === "start" && !$("source").value.trim() && !$("dialog").open) {
+    $("manual").open = true;
     $("source").value = selection;
     updateInput();
   } else {
@@ -607,6 +626,7 @@ $("discard").onclick = () => {
   $("incoming").hidden = true;
 };
 $("append").onclick = () => {
+  $("manual").open = true;
   $("source").value += ($("source").value ? "\n" : "") + incoming;
   $("discard").click();
   updateInput();
@@ -895,6 +915,13 @@ $("clearLegacy").onclick = () =>
     },
   );
 
+const quick = installCapture({
+  ready: () => page === "start" && !$("dialog").open,
+  received: () => {
+    updateInput();
+    review();
+  },
+});
 projects = await getData();
 menus();
 updateInput();

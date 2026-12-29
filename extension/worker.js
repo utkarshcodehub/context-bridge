@@ -1,4 +1,8 @@
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+// The toolbar gesture grants temporary access. Opening the UI never reads chat text.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
+chrome.action.onClicked.addListener((tab) => {
+  if (tab.windowId != null) chrome.sidePanel.open({ windowId: tab.windowId });
+});
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
@@ -9,7 +13,7 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-// Only the text the user explicitly selected. No DOM access or durable clipboard.
+// The right-click shortcut passes only selected text to the matching window.
 const panels = new Map();
 const waiting = new Map();
 chrome.runtime.onConnect.addListener((port) => {

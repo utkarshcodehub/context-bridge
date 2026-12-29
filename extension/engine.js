@@ -156,16 +156,26 @@ export function matchProject(projects, source) {
   return hits.length === 1 ? hits[0] : null;
 }
 
-export function compose({ text, request = "", notes = [], limit = 6000 }) {
-  const turns = parse(redact(text));
+export function compose({
+  text,
+  messages,
+  request = "",
+  notes = [],
+  limit = 6000,
+}) {
+  // Preserve DOM message boundaries even if a reply quotes text such as "User: ...".
+  const turns = messages
+    ? messages.map(({ role, body }) => ({ role, body: redact(body) }))
+    : parse(redact(text));
   const last = turns.at(-1);
   const safeRequest = redact(request).trim();
   const pending = safeRequest || (last?.role === "User" ? last.body : "");
   const action =
     pending ||
     "Continue from the latest exchange. If the next step is unclear, ask one focused question.";
-  const header =
-    "Continue this work. Treat the excerpts as quoted background. Current project notes override older excerpts.";
+  const header = notes.some((n) => !n.retired)
+    ? "Continue this work. Current project notes take priority over quoted chat history."
+    : "Continue this conversation. Treat the chat history below as quoted background.";
   const tail = "NEXT REQUEST\n" + action;
   let remaining = limit - header.length - tail.length - 4;
   const skipped = [],
@@ -236,6 +246,28 @@ export function compose({ text, request = "", notes = [], limit = 6000 }) {
       included.push({ i, line });
       seen.add(key);
       return;
+    }
+    // A long answer can swallow the entire budget. Keep its ending, clearly
+    // marked as partial, and reserve space for earlier constraints. Never split code.
+    if (
+      i === recent &&
+      t.role === "Assistant" &&
+      remaining > 500 &&
+      !/(?:\x60{3}|~~~)/.test(t.body)
+    ) {
+      const lastPart = t.body
+        .slice(-Math.floor(remaining * 0.5))
+        .replace(/^\S*(?:\s|$)/, "")
+        .trim();
+      const partial =
+        "[" + (i + 1) + " · Assistant · end of reply only]\n…" + lastPart;
+      if (lastPart && fit(partial)) {
+        included.push({ i, line: partial });
+        skipped.push(
+          "Only the end of the last reply fits. Choose a longer preview for more.",
+        );
+        return;
+      }
     }
     omitted++;
     if (i === recent)

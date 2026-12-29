@@ -1,14 +1,16 @@
-# Context Bridge v2 release notes
+# Context Bridge v2.1 release notes
 
 ## Local candidate
 
-V2 replaces v1's mandatory Groq setup, host permissions, page extractors and popup with an on-demand Chrome side panel. The build remains usable without Chrome's optional on-device AI. Insertion is manual after copy. Browser memory is opt-in at the project level and notes require review.
+V2.1 restores a short path from an open chat to an editable draft. The toolbar opens the panel, **Use current chat** reads rendered messages once, and **Copy context** leaves the user in the source tab. **Copy & open** also opens the chosen destination. Text is never auto-sent. The default path uses local rules and works without an API key or a final answer from the source.
 
 ## Checks run on 29 December 2026
 
-All 17 Node tests passed. The isolated Chromium test loaded the build, exercised first use and file import, saved and corrected a decision, reloaded the extension page and tested project isolation. It verified edited drafts, clipboard denial, v1 migration using synthetic data, backup restore and narrow dark mode.
+The Node test suite covers chat routing, message boundaries, context selection and project memory. The isolated Chromium test loaded the build, exercised first use and file import, saved and corrected a decision, reloaded the extension page and tested project isolation. It verified edited drafts, clipboard denial, v1 migration using synthetic data, backup restore and narrow dark mode.
 
-The browser test opens the extension's panel page in an isolated profile. It simulates delivery from the worker and mocks clipboard writes, tab creation and model inference. Native toolbar and right-click gestures, actual destination sign-in, a physical user's clipboard, model downloads and real assistant responses remain manual checks.
+The current-chat test exercises Chrome scripting on intercepted synthetic pages for all three providers, including an interrupted Claude conversation. Its temporary extension copy has fixture host grants because headless Chromium cannot click the toolbar. The release manifest has no permanent host permissions. This does not verify real provider markup or toolbar permission delivery.
+
+The panel test opens the extension's panel page in an isolated profile. It simulates delivery from the worker and mocks clipboard writes, tab creation and model inference. Native toolbar and right-click gestures, actual destination sign-in, a physical user's clipboard, model downloads and real assistant responses remain manual checks.
 
 ## Synthetic comparison
 
@@ -25,6 +27,8 @@ Run `npm run eval` to reproduce. The v1 baseline mirrors its 40-turn and 12,000-
 
 ## Before public distribution
 
+- [ ] Check the rules applicable to user-triggered reading on each service and region before enabling it for public distribution. The [OpenAI consumer terms](https://openai.com/policies/row-terms-of-use/), [Anthropic consumer terms](https://www.anthropic.com/legal/consumer-terms) and [Google terms](https://policies.google.com/terms) should be reviewed for the intended use. Chrome permissions alone do not establish provider permission.
+
 - [ ] Check the original profile and a fresh install. Confirm a selected excerpt arrives in the correct Chrome window and review a long chat containing code.
 - [ ] Complete one real interrupted project round trip. Check the answer respects the latest decision, protects the original draft and asks only for missing details.
 - [ ] Verify optional summarization on supported hardware, including a declined download and an unsupported input.
@@ -36,4 +40,4 @@ Run `npm run eval` to reproduce. The v1 baseline mirrors its 40-turn and 12,000-
 
 **Short description** — Carry your next question and saved project decisions between AI chats. Review the handoff before you share it.
 
-**Reviewer path** — Open the side panel and click **Try an example**. Create a project, review the handoff and save one suggested decision. Switch to **Memory**, edit the decision and inspect its previous version. No credentials are needed for these steps.
+**Reviewer path** — Open the side panel and click **Try a sample chat**. Choose **Edit input**, expand **Add a next step or project notes**, create a project, preview the handoff and save one suggested decision. Switch to **Projects**, edit the decision and inspect its previous version. No credentials are needed for these steps.

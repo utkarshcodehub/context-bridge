@@ -24,10 +24,10 @@
       </div>
       <nav>
         <button id="transfer" aria-pressed="true">
-          <span data-icon="arrow"></span>Handoff
+          <span data-icon="arrow"></span>Transfer
         </button>
         <button id="library" aria-pressed="false">
-          <span data-icon="book"></span>Memory
+          <span data-icon="book"></span>Projects
         </button>
       </nav>
     </header>
@@ -63,70 +63,91 @@
             />
           </svg>
         </div>
-        <div class="row label">
-          <label for="source">Conversation</label
-          ><button class="link push" id="example">Try an example</button>
-        </div>
-        <div class="field">
-          <textarea
-            id="source"
-            rows="5"
-            placeholder="Paste your chat here, or select text on a page and right-click → Send selection to Context Bridge."
-          ></textarea>
-          <div class="row sub">
-            <span id="counter">Stays on this device</span
-            ><input
-              id="file"
-              type="file"
-              accept=".txt,.md,.markdown"
-              hidden
-            /><button class="link push" id="readFile">Import text</button
-            ><button class="link" id="clear" hidden>Clear</button>
-          </div>
-        </div>
-        <label for="task">Next request <small>Optional</small></label>
-        <textarea
-          id="task"
-          rows="2"
-          placeholder="What should the next assistant do?"
-        ></textarea>
-        <label for="project">Project memory</label>
-        <div class="row">
-          <select id="project" aria-label="Project memory"></select
-          ><button
-            class="square"
-            id="create"
-            title="Create project"
-            aria-label="Create project"
-          >
-            +
+        <div class="captureBox">
+          <button class="primary" id="capture" aria-describedby="captureHint">
+            <span data-icon="chat"></span
+            ><span id="captureName">Use current chat</span>
           </button>
+          <p id="captureHint">
+            Preview the messages loaded in this tab. Nothing is copied or sent
+            yet.
+          </p>
+          <p class="sub" id="sites">Works with Claude, ChatGPT and Gemini</p>
         </div>
-        <p class="sub" id="scope"></p>
+        <div class="notice" id="captureError" role="alert" hidden></div>
+        <div id="manualLine"><span>or</span></div>
+        <details id="manual">
+          <summary>Paste or import a chat</summary>
+          <div class="row label"><label for="source">Conversation</label></div>
+          <div class="field">
+            <textarea
+              id="source"
+              rows="5"
+              placeholder="Paste a conversation or import a .txt or .md file."
+            ></textarea>
+            <div class="row sub">
+              <span id="counter">Stays on this device</span
+              ><input
+                id="file"
+                type="file"
+                accept=".txt,.md,.markdown"
+                hidden
+              /><button class="link push" id="readFile">Import text</button
+              ><button class="link" id="clear" hidden>Clear</button>
+            </div>
+          </div>
+        </details>
+        <details id="extras">
+          <summary>Add a next step or project notes</summary>
+          <label for="task">Next request <small>Optional</small></label>
+          <textarea
+            id="task"
+            rows="2"
+            placeholder="What should the next assistant do?"
+          ></textarea>
+          <label for="project">Include saved notes from</label>
+          <div class="row">
+            <select id="project" aria-label="Project memory"></select
+            ><button
+              class="square"
+              id="create"
+              title="Create project"
+              aria-label="Create project"
+            >
+              +
+            </button>
+          </div>
+          <p class="sub" id="scope"></p>
+        </details>
         <div id="suggest" class="notice" hidden></div>
-        <button class="primary" id="prepare">
-          Review handoff <span data-icon="arrow"></span>
+        <button class="primary" id="prepare" hidden>
+          Preview context <span data-icon="arrow"></span>
         </button>
-        <p class="center sub">No account or API key needed</p>
+        <button id="example" class="link center">Try a sample chat</button>
+        <p class="center sub privacy">
+          No API key needed · Saved only if you choose
+        </p>
       </section>
       <section id="review" hidden>
         <div class="row">
-          <button class="link" id="back">← Back</button
-          ><select id="budget" class="compact push" aria-label="Handoff length">
-            <option value="2000">Short · 2k chars</option>
-            <option selected value="6000">Standard · 6k chars</option>
-            <option value="16000">Long · 16k chars</option>
+          <button class="link" id="back">← Edit input</button
+          ><select id="budget" class="compact push" aria-label="Context length">
+            <option value="2000">Short · 2,000 characters</option>
+            <option selected value="6000">Standard · 6,000 characters</option>
+            <option value="16000">Long · 16,000 characters</option>
           </select>
         </div>
-        <h1>Review handoff</h1>
+        <h1>Review your context</h1>
         <p id="summary" class="sub"></p>
-        <div id="warnings" class="notice" hidden></div>
-        <label class="sr" for="draft">Editable handoff</label
-        ><textarea id="draft" rows="10"></textarea>
-        <div class="row sub">
-          <span id="size"></span
-          ><button class="link push" id="copy">Copy only</button>
+        <p id="captureInfo" class="sub" hidden></p>
+        <div id="demo" class="notice" hidden>
+          Sample chat · Choose “Use current chat” on the first screen for your
+          own conversation.
         </div>
+        <div id="warnings" class="notice" hidden></div>
+        <label for="draft" class="sr">Edit before copying</label
+        ><textarea id="draft" rows="10"></textarea>
+        <p class="sub" id="size"></p>
         <details id="sources" hidden>
           <summary>Included project notes</summary>
           <div id="evidence"></div>
@@ -135,18 +156,22 @@
           <button id="shorten" class="link">Summarize on device</button
           ><span class="sub" id="aiState" role="status"></span>
         </div>
-        <label for="destination">Continue in</label>
-        <div class="dest" role="group" aria-label="Choose assistant">
-          <select id="destination">
+        <button class="primary" id="copy">
+          <span data-icon="copy"></span>Copy context
+        </button>
+        <div class="dest">
+          <select id="destination" aria-label="Choose where to paste">
             <option>ChatGPT</option>
             <option>Claude</option>
             <option>Gemini</option>
           </select>
-          <button class="primary" id="go">
+          <button id="go">
             Copy &amp; open <span aria-hidden="true">↗</span>
           </button>
         </div>
-        <p class="center sub">Paste into the new chat and send when ready.</p>
+        <p id="pasteHint" role="status" class="center sub">
+          Paste into the next chat with Ctrl+V. You decide when to send.
+        </p>
         <div id="saveBox" hidden>
           <h2 id="saveTitle"></h2>
           <p class="sub">
@@ -155,11 +180,11 @@
           </p>
           <div id="suggestions"></div>
         </div>
-        <button id="restart" class="link center">Start another handoff</button>
+        <button id="restart" class="link center">Start another transfer</button>
       </section>
       <section id="memory" hidden>
-        <h1>Project memory</h1>
-        <p>Keep the details that matter across conversations.</p>
+        <h1>Saved projects</h1>
+        <p>Save decisions here to include them in future chats.</p>
         <div class="notice" id="legacy" hidden>
           <b>V1 data found</b>
           <p class="sub">
@@ -200,7 +225,7 @@
             <div id="past"></div>
           </details>
           <button class="primary" id="use">
-            Use in handoff <span data-icon="arrow"></span>
+            Include these notes <span data-icon="arrow"></span>
           </button>
           <div class="row tools">
             <button class="link" id="rename">Rename</button
