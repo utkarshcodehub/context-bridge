@@ -181,7 +181,7 @@ function scope() {
     : "No saved notes yet";
   $("extraBadge").hidden = !p && !$("task").value.trim();
   $("extraBadge").textContent = p?.name || "Added";
-  $("suggest").hidden = true;
+  $("suggest").hidden = $("reviewProject").hidden = true;
   if (!p && $("source").value.trim()) {
     const hit = matchProject(projects, $("source").value);
     if (hit) {
@@ -191,6 +191,22 @@ function scope() {
         btn("Use " + m.name + "?", () => choose(m.id)),
       );
       $("suggest").hidden = false;
+      const link = btn("Include " + m.name + "?", () => {
+        if (
+          $("draft").value !== activeDraft &&
+          !confirm(
+            "Replace your edited preview with a new one including project notes?",
+          )
+        )
+          return;
+        activeDraft = $("draft").value;
+        choose(m.id);
+        review();
+      });
+      link.title =
+        hit.reason + ". Preview this project’s relevant notes before copying.";
+      $("reviewProject").replaceChildren(link);
+      $("reviewProject").hidden = false;
     }
   }
 }
@@ -315,13 +331,21 @@ function edit(p, hint = {}, previous = null) {
   origin.value = previous
     ? "User correction"
     : hint.origin
-      ? "Chat excerpt " + hint.turn + " · " + hint.origin
+      ? (quick.input?.site || "Chat") +
+        " · " +
+        (hint.from
+          ? "messages " + hint.from + "–" + hint.turn
+          : "excerpt " + hint.turn) +
+        " · " +
+        hint.origin
       : "Manual";
   const fields = [
     field("Note", body),
     field("Type", kind),
     field("Source label", origin),
   ];
+  if (previous && previous.text !== hint.text)
+    fields.unshift(el("p", "Previously saved: " + previous.text));
   if (replaces.options.length > 1) {
     fields.push(field("Replaces", replaces));
     if (
@@ -454,9 +478,26 @@ let prepared = null;
 function reviewHints() {
   const p = project(selected);
   $("suggestions").replaceChildren();
+  const conflicts = $("conflicts");
+  conflicts.replaceChildren();
+  const stale =
+    prepared?.conflicts.filter((c) =>
+      p?.notes.some((n) => n.id === c.note.id && !n.retired),
+    ) || [];
+  conflicts.hidden = !stale.length;
+  for (const change of stale) {
+    const row = el("div", "", "projectMatch");
+    const review = btn("Review change", () =>
+      edit(p, { text: change.text, kind: change.note.kind }, change.note),
+    );
+    row.append(el("span", "Saved note left out"), review);
+    conflicts.append(row);
+  }
   const hints =
     prepared?.hints.filter(
-      (h) => !p?.notes.some((n) => norm(n.text) === norm(h.text)),
+      (h) =>
+        !stale.some((c) => norm(c.text) === norm(h.text)) &&
+        !p?.notes.some((n) => norm(n.text) === norm(h.text)),
     ) || [];
   $("saveBox").hidden = !p || !hints.length;
   if (!p) return;
@@ -561,7 +602,19 @@ function review() {
     );
   quick.describe(prepared, p);
   $("warnings").hidden = !prepared.skipped.length;
-  $("warnings").textContent = prepared.skipped.join("\n");
+  const reasons = prepared.skipped;
+  const urgent = reasons.some((reason) =>
+    /credential|speaker|one message|no source|exceeds|selected note/i.test(
+      reason,
+    ),
+  );
+  $("warnings").open = urgent;
+  $("warningTitle").textContent = urgent
+    ? "Check before copying"
+    : reasons.some((reason) => /partial|omitted/i.test(reason))
+      ? "Some text was shortened"
+      : "Changes to this draft";
+  $("warningText").textContent = reasons.join("\n");
   $("draft").value = activeDraft = prepared.draft;
   $("draft").placeholder = prepared.draft
     ? ""
@@ -585,7 +638,7 @@ $("restart").onclick = () => {
     currentInput =
     draftProject =
       "";
-  $("warnings").textContent = $("summary").textContent = "";
+  $("warningText").textContent = $("summary").textContent = "";
   $("evidence").replaceChildren();
   $("discard").click();
   prepared = null;
@@ -670,7 +723,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   projects = changes.projects.newValue || [];
   if (draftProject && !project(draftProject)) {
     $("draft").value = activeDraft = currentInput = draftProject = "";
-    $("warnings").textContent = $("summary").textContent = "";
+    $("warningText").textContent = $("summary").textContent = "";
     prepared = null;
     $("evidence").replaceChildren();
     $("suggestions").replaceChildren();

@@ -462,6 +462,36 @@ input::placeholder {
 #history {
   margin: 10px 0;
 }
+.projectMatch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.projectMatch button {
+  color: var(--accent);
+  background: var(--pill);
+  padding: 7px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#warningTitle {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 600;
+}
+#warningText {
+  font-size: 12px;
+  margin-top: 6px;
+  white-space: pre-line;
+}
+#warnings {
+  white-space: normal;
+}
 #sources summary,
 #history summary {
   padding: 4px 0;

@@ -1,5 +1,13 @@
 import { norm, redact } from "./engine.js";
-export const kinds = ["Decision", "Constraint", "Goal", "Progress", "Note"];
+export const kinds = [
+  "Decision",
+  "Constraint",
+  "Goal",
+  "Preference",
+  "Question",
+  "Progress",
+  "Note",
+];
 export const legacyKey = "context_bridge_memories";
 export const oldKey = "context_bridge_api_key";
 
@@ -32,7 +40,7 @@ export function legacyOptions(records) {
     add("Goal", [s.userGoal]);
     add("Decision", s.decisions);
     add("Note", s.keyFacts);
-    add("Progress", s.openQuestions);
+    add("Question", s.openQuestions);
     if (notes.length)
       options.push({
         name:

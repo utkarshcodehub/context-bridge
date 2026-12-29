@@ -92,7 +92,7 @@ test("only offers a unique project match, including a saved repository reference
 });
 test("masked notes and limited budget", () => {
   const draft = compose({
-    notes: [{ id: "a", text: "token=example", kind: "Note" }],
+    notes: [{ id: "a", text: "token=example", kind: "Note", pinned: true }],
     text: "User: Can we deploy?",
   });
   assert.doesNotMatch(draft.draft, /example/);

@@ -61,7 +61,11 @@ test("retired memories cannot enter the active draft", () => {
     { id: "a", kind: "Decision", text: "Choose Postgres", retired: true },
     { id: "b", kind: "Decision", text: "Keep SQLite" },
   ];
-  const { draft, used } = compose({ text: "", request: "Make a test", notes });
+  const { draft, used } = compose({
+    text: "",
+    request: "Make a schema test",
+    notes,
+  });
   assert.equal(used, 1);
   assert.match(draft, /Keep SQLite/);
   assert.doesNotMatch(draft, /Postgres/);

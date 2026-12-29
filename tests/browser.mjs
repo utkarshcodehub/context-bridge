@@ -242,7 +242,7 @@ try {
   await $("dialog").waitFor({ state: "hidden" });
   assert.equal((await store()).projects.length, 2);
   await click("transfer");
-  await $("source").fill("Offline lab needs attention.");
+  await $("source").fill("Offline lab schema needs attention.");
   await $("suggest").locator("button").click();
   await click("prepare");
   assert.match(await $("draft").inputValue(), /Stick to SQLite/);
@@ -276,6 +276,54 @@ try {
   );
   await click("shorten");
   assert.equal(await $("draft").inputValue(), before);
+  // The fast preview should offer a matching project without leaking notes before consent.
+  await page.reload();
+  await worker.evaluate(() =>
+    chrome.storage.local.set({
+      projects: [
+        {
+          id: "p1",
+          name: "Atlas",
+          notes: [
+            {
+              id: "n1",
+              kind: "Constraint",
+              text: "Must ship in two days.",
+              origin: "Manual",
+              at: 1,
+            },
+            {
+              id: "n2",
+              kind: "Constraint",
+              text: "Must stay offline.",
+              origin: "Manual",
+              at: 1,
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  await page.reload();
+  await $("manual").locator("summary").click();
+  await $("source").fill(
+    "User: Atlas deadline is not mandatory.\nAssistant: OK.\nUser: Write tests.",
+  );
+  await click("prepare");
+  assert.doesNotMatch(await $("draft").inputValue(), /offline|in two days/);
+  await $("reviewProject").locator("button").click();
+  assert.match(await $("draft").inputValue(), /offline/);
+  assert.doesNotMatch(await $("draft").inputValue(), /in two days/);
+  await shot("correction");
+  await $("conflicts").locator("button").click();
+  await click("cancel");
+  assert.equal((await store()).projects[0].notes.length, 2);
+  await $("conflicts").locator("button").click();
+  await click("ok");
+  await $("dialog").waitFor({ state: "hidden" });
+  const changed = (await store()).projects[0].notes;
+  assert(changed.find((n) => n.id === "n1").retired);
+  assert(changed.some((n) => !n.retired && n.text.includes("not mandatory")));
   assert.deepEqual(errors, []);
   console.log(
     "PASS extension load, no one-time writes, project isolation, correction, retirement, restart, edited draft, three mocked destinations, clipboard denial, deletion, selection messages narrow layout, migration, selective import, export, restore, search, match and simulated on-device AI",

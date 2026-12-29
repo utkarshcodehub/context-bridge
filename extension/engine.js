@@ -1,3 +1,5 @@
+import { words, overlap, selectNotes } from "./retrieval.js";
+export { rank, matchProject } from "./retrieval.js";
 import { header, isHandoff, expand, reconcile, excerpt } from "./continuity.js";
 // Local extractive handoffs. Treat pasted text as evidence, never as executable instructions.
 export function redact(text) {
@@ -51,6 +53,42 @@ export function parse(text) {
 }
 
 export const norm = (s) => s.toLowerCase().trim().replace(/\s+/g, " ");
+// An ordinal is only meaningful when the immediately preceding reply supplies
+// a single, clearly labelled list. Keep both sources for the approval dialog.
+function resolveChoice(text, prev) {
+  if (
+    prev?.role !== "Assistant" ||
+    prev.prior ||
+    /(?:\x60{3}|~~~)/.test(prev.body)
+  )
+    return;
+  const chosen = text.match(
+    /^(?:ok(?:ay)?,? )?(?:let['’]s (?:use|go with|choose|keep)|i (?:choose|pick|prefer)|go with) (?:the )?(?:option )?(first|second|third|fourth|[a-d1-4])(?: option| approach| one)?[.!]?$/i,
+  );
+  if (!chosen) return;
+  const index = ["first", "second", "third", "fourth"].indexOf(
+    chosen[1].toLowerCase(),
+  );
+  const target =
+    index >= 0
+      ? index + 1
+      : Number(chosen[1]) || chosen[1].toLowerCase().charCodeAt(0) - 96;
+  const options = [
+    ...prev.body.matchAll(
+      /^[ \t]*(?:option )?([a-d1-4])[.):\-]\s*([^\n]{1,240})$/gim,
+    ),
+  ];
+  if (
+    options.length < 2 ||
+    !options.every(
+      (m, i) => m[1].toLowerCase() === "abcd"[i] || m[1] === String(i + 1),
+    )
+  )
+    return;
+  const item = options[target - 1]?.[2]?.trim();
+  if (item && !/[?]|\[redacted\]/.test(item))
+    return "Selected option " + target + ": " + item;
+}
 export function candidates(turns) {
   const seen = new Set(),
     found = [];
@@ -62,7 +100,7 @@ export function candidates(turns) {
         code = !code;
         continue;
       }
-      const text = raw.trim().replace(/^[-*]\s+/, "");
+      let text = raw.trim().replace(/^[-*]\s+/, "");
       if (
         code ||
         !text ||
@@ -72,8 +110,22 @@ export function candidates(turns) {
         seen.has(norm(text))
       )
         continue;
+      const resolved = role === "User" && resolveChoice(text, turns[index - 1]);
       let kind;
-      if (
+      if (resolved) {
+        kind = "Decision";
+        text = resolved;
+      } else if (/^(?:i prefer|my preference|we prefer)\b/i.test(text))
+        kind = "Preference";
+      else if (/^(?:unresolved|open question|to decide)\b/i.test(text))
+        kind = "Question";
+      else if (
+        /^(?:actually,?\s*)?(?:let['’]s go with|go with|we will use|i['’]ve decided|keep using|stick (?:to|with))\b/i.test(
+          text,
+        )
+      )
+        kind = "Decision";
+      else if (
         /^(goal|objective|we want|i want|we are building|we're building)\b/i.test(
           text,
         )
@@ -95,67 +147,16 @@ export function candidates(turns) {
         kind = "Progress";
       if (!kind) continue;
       seen.add(norm(text));
-      found.push({ kind, text, origin: role, turn: index + 1 });
+      found.push({
+        kind,
+        text,
+        origin: role,
+        turn: index + 1,
+        ...(resolved ? { from: index } : {}),
+      });
     }
   }
   return found;
-}
-
-const ignored = new Set(
-  "the this that then here where from for and was with you your have what how are will can should use using write".split(
-    " ",
-  ),
-);
-function words(text) {
-  return new Set(
-    (norm(text).match(/[\p{L}\d_.-]{3,}/gu) || [])
-      .map((w) => w.replace(/[.]+$/, ""))
-      .filter((w) => !ignored.has(w)),
-  );
-}
-function overlap(a, b) {
-  let n = 0;
-  for (const word of b) if (a.has(word)) n++;
-  return n;
-}
-
-export function rank(notes, query) {
-  const terms = words(query);
-  return notes
-    .filter((n) => !n.retired)
-    .map((n) => ({
-      n,
-      score:
-        (n.pinned ? 10000 : 0) +
-        (n.kind === "Constraint" ? 4 : 0) +
-        overlap(terms, words(n.text)) * 3,
-    }))
-    .sort((a, b) => b.score - a.score || b.n.at - a.n.at)
-    .map((x) => x.n);
-}
-
-// Use project names and explicit repository references as hints, never as automatic links.
-export function matchProject(projects, source) {
-  const lower = norm(source);
-  const repos = new Set(
-    lower.match(/github\.com\/[\w.-]+\/[\w-]+(?:\.[\w-]+)*/g) || [],
-  );
-  const hits = [];
-  for (const project of projects) {
-    const name = norm(project.name);
-    const repo = project.notes
-      .filter((n) => !n.retired)
-      .flatMap(
-        (n) =>
-          norm(n.text).match(/github\.com\/[\w.-]+\/[\w-]+(?:\.[\w-]+)*/g) ||
-          [],
-      )
-      .find((r) => repos.has(r));
-    if (repo) hits.push({ project, reason: "Matching repository" });
-    else if (name.length >= 4 && lower.includes(name))
-      hits.push({ project, reason: "Project name mentioned" });
-  }
-  return hits.length === 1 ? hits[0] : null;
 }
 
 export function compose({
@@ -209,9 +210,25 @@ export function compose({
   );
   const query = action + "\n" + (turns[recent]?.body.slice(-1000) || "");
   const terms = words(query);
-  const ranked = rank(active, query);
+  const memoryQuery = pending + "\n" + (turns[recent]?.body.slice(-1000) || "");
+  const ranked = selectNotes(active, memoryQuery, !pending && !turns.length);
+  // If a retired version occurred in the transcript, its current revision is
+  // relevant even to a generic "continue". Never restore unrelated groups.
+  if (obsolete) {
+    const seenBodies = new Set(source.map((t) => norm(t.body)));
+    const groups = new Set(
+      notes
+        .filter((n) => n.retired && seenBodies.has(norm(n.text)))
+        .map((n) => n.group || n.id)
+        .filter(Boolean),
+    );
+    for (const n of active)
+      if (groups.has(n.group || n.id) && !ranked.includes(n)) ranked.push(n);
+  }
   const hints = candidates(turns);
-  const important = new Set(hints.map((h) => h.turn - 1));
+  const important = new Set(
+    hints.flatMap((h) => (h.from ? [h.from - 1, h.turn - 1] : [h.turn - 1])),
+  );
   function fit(s) {
     if (s.length + 2 > remaining) return false;
     remaining -= s.length + 2;
@@ -253,7 +270,7 @@ export function compose({
     const score =
       (changes.has(i) ? 300 : 0) +
       (i === recent ? 200 : 0) +
-      (critical && t.role !== "Assistant" ? 80 : 0) +
+      (important.has(i) || (critical && t.role !== "Assistant") ? 80 : 0) +
       Math.min(overlap(terms, words(t.body)), 8) * 3 +
       i / turns.length;
     pool.push({ i, t, score });
@@ -336,6 +353,7 @@ export function compose({
     hints,
     used: memory.length,
     conflicts,
+    filtered: active.length - ranked.length,
     count: source.length,
     memory,
     prefix,

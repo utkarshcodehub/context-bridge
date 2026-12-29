@@ -98,9 +98,22 @@ export function reconcile(turns, notes, request) {
     notes.filter((n) => n.retired).map((n) => key(n.text)),
   );
   const topics = new Map();
+  const swaps = new Map();
   for (const [i, t] of [...turns, { role: "User", body: request }].entries()) {
     if (t.role !== "User" || t.prior) continue;
     for (const text of prose(t.body)) {
+      const swap = text.match(
+        /^(?:actually,? )?(?:let['’]s )?(?:switch from|replace) ([\w.+-]+) (?:to|with) ([\w.+-]+)[.!]?$/i,
+      );
+      const instead = text.match(
+        /^(?:actually,? )?(?:let['’]s )?use ([\w.+-]+) instead of ([\w.+-]+)[.!]?$/i,
+      );
+      if (swap || instead) {
+        const from = key(swap?.[1] || instead[2]),
+          to = key(swap?.[2] || instead[1]);
+        swaps.delete(to);
+        if (from !== to) swaps.set(from, { text, i });
+      }
       const topic = correction(text);
       if (topic) topics.set(topic, { text, i });
       else if (
@@ -116,8 +129,18 @@ export function reconcile(turns, notes, request) {
     }
   }
   const conflicts = [];
+  const selectedValue = (text) =>
+    key(text).match(
+      /^(?:use|choose|we chose|we decided to use|stick to) ([\w.+-]+)$/,
+    )?.[1];
+
   const active = notes.filter((n) => {
     if (n.retired) return false;
+    const change = swaps.get(selectedValue(n.text));
+    if (change) {
+      conflicts.push({ note: n, ...change });
+      return false;
+    }
     for (const [name, change] of topics) {
       if (contradicts(name, n.text)) {
         conflicts.push({ note: n, ...change });
@@ -137,7 +160,7 @@ export function reconcile(turns, notes, request) {
   }
   let omitted = 0;
   const cleaned = turns.map((t, i) => {
-    if (!removed.size && !topics.size) return t;
+    if (!removed.size && !topics.size && !swaps.size) return t;
     if (removed.has(key(t.body)) && !t.body.includes("?")) {
       omitted++;
       return { ...t, body: "" };
@@ -156,6 +179,7 @@ export function reconcile(turns, notes, request) {
           if (s.endsWith("?")) return true;
           const k = key(s);
           let drop =
+            i < swaps.get(selectedValue(s))?.i ||
             removed.has(k) ||
             (t.role === "Assistant" &&
               echoes.has(k.replace(/^(?:ok|sure|agreed|yes)[, ]+/, "")));
@@ -175,7 +199,7 @@ export function reconcile(turns, notes, request) {
     active,
     conflicts,
     omitted,
-    changes: new Set([...topics.values()].map((c) => c.i)),
+    changes: new Set([...topics.values(), ...swaps.values()].map((c) => c.i)),
   };
 }
 export function prose(body) {
