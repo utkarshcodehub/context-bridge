@@ -1,10 +1,10 @@
-# Context Bridge 2.1 privacy and data controls
+# Context Bridge 2.1.1 privacy and data controls
 
 This document describes the local Chrome extension in this repository.
 
 ## What the extension uses
 
-When you choose **Use current chat**, Context Bridge reads the loaded user and assistant message elements of the active Claude, ChatGPT or Gemini page once. The panel checks the active tab’s address to label the action and prevent a tab switch from mixing conversations. It does not retain this address or fetch other conversations. Opening the panel alone does not read messages. The extension does not auto-scroll, call provider APIs, listen for new chat messages, read your clipboard in the background or request account credentials.
+When you choose **Preview chat**, Context Bridge reads the loaded user and assistant message elements of the active Claude, ChatGPT or Gemini page once. The panel checks the active tab’s address to label the action and prevent a tab switch from mixing conversations. It does not retain this address or fetch other conversations. Opening the panel alone does not read messages. The extension does not auto-scroll, call provider APIs, listen for new chat messages, read your clipboard in the background or request account credentials.
 
 You can instead select text through the right-click menu, paste it, type a request or import a local file. Review the draft before copying. It may include sensitive content and quotations.
 

@@ -1,10 +1,12 @@
-# Context Bridge v2.1 release notes
+# Context Bridge v2.1.1 release notes
 
 ## Local candidate
 
-V2.1 restores a short path from an open chat to an editable draft. The toolbar opens the panel, **Use current chat** reads rendered messages once, and **Copy context** leaves the user in the source tab. **Copy & open** also opens the chosen destination. Text is never auto-sent. The default path uses local rules and works without an API key or a final answer from the source.
+The compact Transfer panel shows the current assistant and a single **Preview chat** button. Paste, import and project options expand when needed. Help and privacy information are available from **?**.
 
-## Checks run on 29 December 2026
+**Preview chat** reads loaded messages once. **Copy context** copies the editable draft and leaves the user in the source tab. **Copy & open** also opens the chosen destination. Text is never auto-sent. The default path uses local rules and works without an API key or a final answer from the source.
+
+## Checks run on 30 December 2026
 
 The Node test suite covers chat routing, message boundaries, context selection and project memory. The isolated Chromium test loaded the build, exercised first use and file import, saved and corrected a decision, reloaded the extension page and tested project isolation. It verified edited drafts, clipboard denial, v1 migration using synthetic data, backup restore and narrow dark mode.
 
@@ -40,4 +42,4 @@ Run `npm run eval` to reproduce. The v1 baseline mirrors its 40-turn and 12,000-
 
 **Short description** — Carry your next question and saved project decisions between AI chats. Review the handoff before you share it.
 
-**Reviewer path** — Open the side panel and click **Try a sample chat**. Choose **Edit input**, expand **Add a next step or project notes**, create a project, preview the handoff and save one suggested decision. Switch to **Projects**, edit the decision and inspect its previous version. No credentials are needed for these steps.
+**Reviewer path** — Open the side panel and click **Try example**. Choose the back arrow, expand **Next step & notes**, create a project, click **Preview text** and save one suggested decision. Switch to **Projects**, edit the decision and inspect its previous version. No credentials are needed for these steps.

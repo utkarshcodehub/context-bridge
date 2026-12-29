@@ -17,12 +17,12 @@ Click the pinned toolbar icon, or use **Alt+Shift+B** if available. You can chan
 ## Move a chat after you hit a limit
 
 1. Stay on the conversation. Click the **Context Bridge** toolbar icon on the Claude, ChatGPT or Gemini tab.
-2. Click **Use current chat**. Check the message count and editable draft. The extension reads the messages currently rendered in the tab without asking the original assistant to respond.
+2. Click **Preview chat**. Check the message count and editable draft. The extension reads the messages currently rendered in the tab without asking the original assistant to respond.
 3. Click **Copy context** to stay on the source page, or choose a destination and click **Copy & open** to open it in a new tab. Paste the draft with Ctrl+V or ⌘V and send when ready.
 
-If you switched tabs with the panel open, click the toolbar icon on the new tab to grant access there. If messages are missing, load them in the original chat and try again. For a different site, use **Paste or import a chat**, or select text and right-click **Send selection to Context Bridge**. UTF-8 .txt and .md files up to 1 MB are supported.
+If you switched tabs with the panel open, click the toolbar icon on the new tab to grant access there. If messages are missing, load them in the original chat and try again. For a different site, use **Paste or import**, or select text and right-click **Send selection to Context Bridge**. UTF-8 .txt and .md files up to 1 MB are supported.
 
-**Add a next step or project notes** lets you specify the unfinished request and include saved decisions before reading a chat. Use **Edit input** to change the source. After a manual edit, choose **Preview context**. **Try a sample chat** only shows a sample draft.
+**Next step & notes** lets you specify the unfinished request and include saved decisions before reading a chat. Use the back arrow to change the source. After a manual edit, choose **Preview text**. **Try example** only shows a sample draft.
 
 The preview highlights skipped text and lets you increase the length. Check for sensitive details before copying. Chrome can optionally summarize the selected excerpts locally in English on compatible devices, which can require a large browser-managed download.
 
@@ -43,7 +43,7 @@ npm run browser:install
 npm run check
 ```
 
-- `npm run build` creates the unpacked directory and `dist/Context-Bridge-2.1.0.zip`. The build checks that the ZIP round-trips each runtime file and preserves a legacy 0.x unpacked build before replacing it.
+- `npm run build` creates the unpacked directory and `dist/Context-Bridge-2.1.1.zip`. The build checks that the ZIP round-trips each runtime file and preserves a legacy 0.x unpacked build before replacing it.
 - `npm test` runs the rule, memory, migration and summary tests. `npm run test:browser` uses an isolated Chromium profile with the unpacked build. Use `npm run eval` for the offline comparison. Browser test screenshots stay in `.test-output/`.
 - `extension/worker.js` opens the panel and receives explicit selections. `capture.js` reads loaded messages on demand. `quick.js` manages current-tab actions and copy feedback. `panel.js` coordinates the editor, per-project storage and browser actions. `engine.js` selects relevant excerpts and preserves the request. `memory.js` manages revisions and imports. `ai.js` wraps Chrome's optional summarizer.
 - `npm run format` formats source and tests. Committed icons can optionally be regenerated with Python and Pillow using `python scripts/icons.py`.

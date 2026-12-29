@@ -76,12 +76,55 @@ try {
     await doc.goto(url);
     await doc.bringToFront();
     await ui.waitForFunction(
-      (s) => document.querySelector("#captureName").textContent.includes(s),
+      (s) => document.querySelector("#siteName").textContent.includes(s),
       site,
       { timeout: 6000 },
     );
-    if (site === "Claude")
+    if (site === "Claude") {
+      const fits = async () =>
+        assert(
+          await ui.evaluate(
+            () =>
+              document.documentElement.scrollWidth <= innerWidth &&
+              document.documentElement.scrollHeight <= innerHeight,
+          ),
+          "The transfer form should fit the panel",
+        );
       await ui.screenshot({ path: ".test-output/claude-start.png" });
+      await ui.emulateMedia({ colorScheme: "dark" });
+      await ui.setViewportSize({ width: 408, height: 680 });
+      await fits();
+      await ui.screenshot({ path: ".test-output/compact-start.png" });
+      const manual = ui.locator("#manual summary");
+      const top = async () => (await manual.boundingBox()).y;
+      const closedTop = await top();
+      await manual.evaluate((s) => s.click());
+      assert.equal(await top(), closedTop);
+      assert.equal(
+        await ui.locator("#captureName").textContent(),
+        "Preview chat",
+      );
+      await fits();
+      await ui.screenshot({ path: ".test-output/compact-paste.png" });
+      await ui.locator("#source").fill("Example paste");
+      await ui.waitForFunction(
+        () => !document.querySelector("#prepare").hidden,
+      );
+      assert.equal(await top(), closedTop);
+      assert.equal(
+        await ui.locator("#prepareLabel").textContent(),
+        "Preview text",
+      );
+      await fits();
+      await ui.screenshot({ path: ".test-output/compact-text.png" });
+      await click("clear");
+      await manual.evaluate((s) => s.click());
+      await ui.setViewportSize({ width: 310, height: 620 });
+      await fits();
+      await ui.screenshot({ path: ".test-output/compact-narrow.png" });
+      await ui.setViewportSize({ width: 408, height: 680 });
+      await doc.bringToFront();
+    }
     await click("capture");
     await ui.waitForFunction(
       () => !document.querySelector("#capture").disabled,
@@ -103,8 +146,17 @@ try {
       await ui.locator("#summary").textContent(),
       /3 messages loaded/,
     );
-    if (site === "Claude")
+    if (site === "Claude") {
       await ui.screenshot({ path: ".test-output/claude-review.png" });
+      assert(
+        await ui.evaluate(
+          () =>
+            document.querySelector("#go").getBoundingClientRect().bottom <=
+            innerHeight,
+        ),
+        "Copy controls should be visible without scrolling",
+      );
+    }
     await click("copy");
     const copied = await ui.evaluate(() => window.copied);
     assert.equal(copied, draft);

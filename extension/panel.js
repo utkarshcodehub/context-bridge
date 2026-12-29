@@ -20,7 +20,15 @@ const targets = {
   Gemini: "https://gemini.google.com/app",
 };
 const paths = {
-  chat: "M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H3V5a1 1 0 0 1 1-1zm4 5h8m-8 4h5",
+  back: "M21 12H3m7-7-7 7 7 7",
+  shield:
+    "M12 3 4 6v6c0 4.5 4.5 8 8 9 3.5-1 8-4.5 8-9V6L12 3ZM8.5 12l2.5 2.5 4.5-5",
+  upload: "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5",
+  paste:
+    "M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8M8 16h5",
+  adjust:
+    "M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  pencil: "M15 5l4 4M4 20l4-1 13-13-4-4L4 15v5z",
   copy: "M8 8h12v13H8zM4 16V3h12",
   arrow: "M3 12h18m-7-7 7 7-7 7",
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
@@ -75,11 +83,11 @@ $("help").onclick = () =>
     [
       el(
         "p",
-        "On Claude, ChatGPT or Gemini, open the toolbar icon and choose Use current chat. Only loaded messages are read. Scroll back first if older messages are missing.",
+        "On Claude, ChatGPT or Gemini, click the extension icon, then Preview chat. Only loaded messages are included. Scroll back in the original chat if older messages are missing.",
       ),
       el(
         "p",
-        "Check the preview. Copy context puts it on your clipboard. Copy & open also opens the chosen assistant. Paste it yourself and check for private details before sending.",
+        "Edit the preview before copying. Copy & open also opens the selected assistant. Paste there when ready. Nothing sends automatically.",
       ),
       el(
         "p",
@@ -114,7 +122,7 @@ function options(id, empty, chosen) {
   if (project(chosen)) $(id).value = chosen;
 }
 function menus() {
-  options("project", "Just this once", selected);
+  options("project", "No project", selected);
   selected = $("project").value;
   options("manage", projects.length ? "" : "No projects", $("manage").value);
   $("manage").parentElement.hidden = !projects.length;
@@ -160,10 +168,19 @@ function scope() {
     $("task").value.trim() ||
     p?.notes.some((n) => !n.retired)
   );
-  $("scope").textContent = p
-    ? p.notes.filter((n) => !n.retired).length +
-      " active notes · Review before sharing"
-    : "No project notes included or saved.";
+  const hasSource = !!$("source").value.trim();
+  $("currentSource").classList.toggle("compactSource", hasSource);
+  $("manualTitle").textContent = hasSource ? "Chat text" : "Paste or import";
+  $("prepareLabel").textContent = hasSource ? "Preview text" : "Preview notes";
+  if (!hasSource && $("task").value.trim())
+    $("prepareLabel").textContent = "Preview request";
+  const active = p?.notes.filter((n) => !n.retired).length || 0;
+  $("scope").hidden = !p;
+  $("scope").textContent = active
+    ? active + " active " + (active === 1 ? "note" : "notes")
+    : "No saved notes yet";
+  $("extraBadge").hidden = !p && !$("task").value.trim();
+  $("extraBadge").textContent = p?.name || "Added";
   $("suggest").hidden = true;
   if (!p && $("source").value.trim()) {
     const hit = matchProject(projects, $("source").value);
@@ -443,7 +460,7 @@ function reviewHints() {
     ) || [];
   $("saveBox").hidden = !p || !hints.length;
   if (!p) return;
-  $("saveTitle").textContent = "Remember in " + p.name + "?";
+  $("saveTitle").textContent = "Save to " + p.name + "?";
   for (const h of hints.slice(-5)) {
     const box = card(h);
     box.append(btn("+ Review & save", () => edit(p, h)));
@@ -455,7 +472,7 @@ function updateInput() {
   const len = $("source").value.length;
   $("counter").textContent = len
     ? len.toLocaleString() + " characters"
-    : "Stays on this device";
+    : ".txt or .md";
   $("clear").hidden = !len;
   $("example").hidden = !!len;
   scope();
@@ -489,7 +506,7 @@ function setSize() {
   const length = $("draft").value.length;
   $("size").textContent =
     length.toLocaleString() +
-    " characters · ~" +
+    " chars · ~" +
     Math.ceil(length / 4).toLocaleString() +
     " tokens";
 }
@@ -548,7 +565,7 @@ function review() {
   $("draft").value = activeDraft = prepared.draft;
   $("draft").placeholder = prepared.draft
     ? ""
-    : "Choose a longer length, go back to shorten the input, or write your own handoff here.";
+    : "Choose Long or write your own context.";
   setSize();
   reviewHints();
   show("review");

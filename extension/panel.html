@@ -9,20 +9,7 @@
   </head>
   <body>
     <header>
-      <div class="row">
-        <img src="icons/48.png" width="31" height="31" alt="" /><strong
-          >Context Bridge</strong
-        >
-        <button
-          class="icon push"
-          id="help"
-          aria-label="Help and privacy"
-          title="Help and privacy"
-        >
-          ?
-        </button>
-      </div>
-      <nav>
+      <nav aria-label="Main">
         <button id="transfer" aria-pressed="true">
           <span data-icon="arrow"></span>Transfer
         </button>
@@ -30,6 +17,14 @@
           <span data-icon="book"></span>Projects
         </button>
       </nav>
+      <button
+        class="icon push"
+        id="help"
+        aria-label="Help and privacy"
+        title="Help and privacy"
+      >
+        ?
+      </button>
     </header>
     <main>
       <div id="incoming" class="notice" hidden>
@@ -37,117 +32,158 @@
         <button id="discard">Dismiss</button>
       </div>
       <section id="start">
-        <div class="hero">
-          <h1>Pick up where<br />you left off.</h1>
-          <svg viewBox="0 0 190 108" aria-hidden="true">
-            <circle cx="135" cy="43" r="28" fill="#ffcd76" />
-            <path fill="#b3d5aa" d="M0 108Q28 88 75 85T190 35V108" />
-            <path fill="#6baa87" d="M67 108Q118 74 190 63V108" />
-            <path fill="#165c4b" d="M0 95Q35 79 94 87T190 72V108H0Z" />
-            <path
-              d="M29 70H190M50 70V96M100 70V91M150 70V87M74 70V25M79 70V25M152 70V25M157 70V25"
-              stroke="#123e38"
-              stroke-width="3"
-            />
-            <path
-              d="M8 70Q52 65 76 29Q115 83 154 29Q166 45 190 55M47 59V69M59 49V70M90 45V70M102 53V70M115 56V70M128 53V70M140 45V70M170 44V70M182 51V70"
-              stroke="#123e38"
-              fill="none"
-              stroke-width="1.5"
-            />
-            <path d="M17 88Q70 78 102 93T190 92V108H0Z" fill="#134c42" />
-            <path
-              d="M127 94H151M106 101H139M159 98H176"
-              stroke="#88c9a5"
-              stroke-linecap="round"
-            />
-          </svg>
-        </div>
-        <div class="captureBox">
-          <button class="primary" id="capture" aria-describedby="captureHint">
-            <span data-icon="chat"></span
-            ><span id="captureName">Use current chat</span>
-          </button>
-          <p id="captureHint">
-            Preview the messages loaded in this tab. Nothing is copied or sent
-            yet.
-          </p>
-          <p class="sub" id="sites">Works with Claude, ChatGPT and Gemini</p>
-        </div>
-        <div class="notice" id="captureError" role="alert" hidden></div>
-        <div id="manualLine"><span>or</span></div>
-        <details id="manual">
-          <summary>Paste or import a chat</summary>
-          <div class="row label"><label for="source">Conversation</label></div>
-          <div class="field">
-            <textarea
-              id="source"
-              rows="5"
-              placeholder="Paste a conversation or import a .txt or .md file."
-            ></textarea>
-            <div class="row sub">
-              <span id="counter">Stays on this device</span
-              ><input
-                id="file"
-                type="file"
-                accept=".txt,.md,.markdown"
-                hidden
-              /><button class="link push" id="readFile">Import text</button
-              ><button class="link" id="clear" hidden>Clear</button>
+        <h1 class="sr">Transfer a chat</h1>
+        <div class="currentSource" id="currentSource">
+          <div class="siteRow">
+            <div class="siteLabel">
+              <span class="statusLabel" id="statusLabel"
+                ><i aria-hidden="true"></i>Current tab</span
+              >
+              <strong id="siteName">Current chat</strong>
+            </div>
+            <div class="landscape">
+              <svg viewBox="0 0 190 108" aria-hidden="true">
+                <circle cx="135" cy="43" r="28" fill="#ffcd76" />
+                <path fill="#b3d5aa" d="M0 108Q28 88 75 85T190 35V108" />
+                <path fill="#6baa87" d="M67 108Q118 74 190 63V108" />
+                <path fill="#165c4b" d="M0 95Q35 79 94 87T190 72V108H0Z" />
+                <path
+                  d="M29 70H190M50 70V96M100 70V91M150 70V87M74 70V25M79 70V25M152 70V25M157 70V25"
+                  stroke="#123e38"
+                  stroke-width="3"
+                />
+                <path
+                  d="M8 70Q52 65 76 29Q115 83 154 29Q166 45 190 55M47 59V69M59 49V70M90 45V70M102 53V70M115 56V70M128 53V70M140 45V70M170 44V70M182 51V70"
+                  stroke="#123e38"
+                  fill="none"
+                  stroke-width="1.5"
+                />
+                <path d="M17 88Q70 78 102 93T190 92V108H0Z" fill="#134c42" />
+                <path
+                  d="M127 94H151M106 101H139M159 98H176"
+                  stroke="#88c9a5"
+                  stroke-linecap="round"
+                />
+              </svg>
             </div>
           </div>
-        </details>
-        <details id="extras">
-          <summary>Add a next step or project notes</summary>
-          <label for="task">Next request <small>Optional</small></label>
-          <textarea
-            id="task"
-            rows="2"
-            placeholder="What should the next assistant do?"
-          ></textarea>
-          <label for="project">Include saved notes from</label>
-          <div class="row">
-            <select id="project" aria-label="Project memory"></select
-            ><button
-              class="square"
-              id="create"
-              title="Create project"
-              aria-label="Create project"
-            >
-              +
-            </button>
-          </div>
-          <p class="sub" id="scope"></p>
-        </details>
+          <button
+            id="capture"
+            class="primary"
+            aria-describedby="captureHint"
+            title="Read the messages loaded in this tab and review them before copying"
+          >
+            <span id="captureName">Preview chat</span
+            ><span data-icon="arrow"></span>
+          </button>
+          <span id="captureHint" class="sr"
+            >Read loaded messages from the open chat. Nothing is copied or
+            sent.</span
+          >
+        </div>
+        <div class="notice" id="captureError" role="alert" hidden></div>
+        <div class="options">
+          <details id="manual">
+            <summary>
+              <span data-icon="paste"></span
+              ><span id="manualTitle">Paste or import</span>
+            </summary>
+            <label class="sr" for="source">Conversation text</label>
+            <div class="field">
+              <textarea
+                id="source"
+                rows="4"
+                placeholder="Paste your chat here…"
+              ></textarea>
+              <div class="row sub">
+                <span id="counter">.txt or .md</span
+                ><input
+                  id="file"
+                  type="file"
+                  accept=".txt,.md,.markdown"
+                  hidden
+                /><button
+                  class="link push"
+                  id="readFile"
+                  title="Import a .txt or .md file"
+                >
+                  <span data-icon="upload"></span>Import file</button
+                ><button class="link" id="clear" hidden>Clear</button>
+              </div>
+            </div>
+          </details>
+          <details id="extras">
+            <summary>
+              <span data-icon="adjust"></span>Next step &amp; notes
+              <span id="extraBadge" hidden></span>
+            </summary>
+            <label for="task">Next step</label>
+            <textarea
+              id="task"
+              rows="2"
+              placeholder="What should the AI do next?"
+            ></textarea>
+            <label for="project">Project notes</label>
+            <div class="row">
+              <select id="project" aria-label="Project memory"></select
+              ><button
+                class="square"
+                id="create"
+                title="Create project"
+                aria-label="Create project"
+              >
+                +
+              </button>
+            </div>
+            <p class="sub" id="scope"></p>
+          </details>
+        </div>
         <div id="suggest" class="notice" hidden></div>
         <button class="primary" id="prepare" hidden>
-          Preview context <span data-icon="arrow"></span>
+          <span id="prepareLabel">Preview text</span
+          ><span data-icon="arrow"></span>
         </button>
-        <button id="example" class="link center">Try a sample chat</button>
-        <p class="center sub privacy">
-          No API key needed · Saved only if you choose
-        </p>
+        <div class="bottomLine">
+          <span
+            class="device"
+            title="Conversations are processed on this device"
+            ><span data-icon="shield"></span>Processed locally</span
+          >
+          <button id="example" class="link">Try example</button>
+        </div>
       </section>
       <section id="review" hidden>
-        <div class="row">
-          <button class="link" id="back">← Edit input</button
-          ><select id="budget" class="compact push" aria-label="Context length">
-            <option value="2000">Short · 2,000 characters</option>
-            <option selected value="6000">Standard · 6,000 characters</option>
-            <option value="16000">Long · 16,000 characters</option>
+        <div class="row reviewHead">
+          <button id="back" aria-label="Edit input" title="Edit input">
+            <span data-icon="back"></span>
+          </button>
+          <h1>Preview</h1>
+          <select
+            id="budget"
+            class="compact push"
+            title="Context length"
+            aria-label="Context length"
+          >
+            <option value="2000" title="About 2,000 characters">Short</option>
+            <option selected value="6000" title="About 6,000 characters">
+              Standard
+            </option>
+            <option value="16000" title="About 16,000 characters">Long</option>
           </select>
         </div>
-        <h1>Review your context</h1>
-        <p id="summary" class="sub"></p>
-        <p id="captureInfo" class="sub" hidden></p>
-        <div id="demo" class="notice" hidden>
-          Sample chat · Choose “Use current chat” on the first screen for your
-          own conversation.
+        <div class="reviewMeta">
+          <span id="demo" class="tag" hidden>Example</span
+          ><span id="summary"></span>
         </div>
         <div id="warnings" class="notice" hidden></div>
-        <label for="draft" class="sr">Edit before copying</label
-        ><textarea id="draft" rows="10"></textarea>
-        <p class="sub" id="size"></p>
+        <div class="field draftBox">
+          <label for="draft" class="sr">Edit before copying</label>
+          <textarea id="draft" rows="10"></textarea>
+          <div class="row draftFooter">
+            <span class="device"><span data-icon="pencil"></span>Editable</span
+            ><span class="push" id="size"></span>
+          </div>
+        </div>
         <details id="sources" hidden>
           <summary>Included project notes</summary>
           <div id="evidence"></div>
@@ -169,22 +205,16 @@
             Copy &amp; open <span aria-hidden="true">↗</span>
           </button>
         </div>
-        <p id="pasteHint" role="status" class="center sub">
-          Paste into the next chat with Ctrl+V. You decide when to send.
-        </p>
+        <p id="pasteHint" role="status" class="center sub"></p>
         <div id="saveBox" hidden>
           <h2 id="saveTitle"></h2>
-          <p class="sub">
-            Check the wording before you save. Suggestions come from the
-            original text.
-          </p>
+
           <div id="suggestions"></div>
         </div>
-        <button id="restart" class="link center">Start another transfer</button>
+        <button id="restart" class="link center">Start over</button>
       </section>
       <section id="memory" hidden>
-        <h1>Saved projects</h1>
-        <p>Save decisions here to include them in future chats.</p>
+        <h1>Projects</h1>
         <div class="notice" id="legacy" hidden>
           <b>V1 data found</b>
           <p class="sub">
@@ -202,10 +232,7 @@
         <div id="empty" class="empty">
           <span data-icon="book"></span>
           <h2>No projects yet</h2>
-          <p>
-            Save decisions and constraints here. Your original chat stays out of
-            storage.
-          </p>
+          <p>Keep decisions handy across chats.</p>
           <button class="primary" id="first">Create a project</button>
         </div>
         <div id="records" hidden>
@@ -225,7 +252,7 @@
             <div id="past"></div>
           </details>
           <button class="primary" id="use">
-            Include these notes <span data-icon="arrow"></span>
+            Use project notes <span data-icon="arrow"></span>
           </button>
           <div class="row tools">
             <button class="link" id="rename">Rename</button
@@ -237,7 +264,7 @@
           class="link center"
           id="importProject"
         >
-          Import project backup
+          Import backup
         </button>
       </section>
     </main>

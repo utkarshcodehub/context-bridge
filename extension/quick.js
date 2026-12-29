@@ -9,11 +9,21 @@ export function installCapture({ ready, received }) {
   const capture = $("capture"),
     error = $("captureError");
   function label() {
+    $("siteName").textContent = sourceName || "Current tab";
+    $("statusLabel").hidden = !sourceName;
+    const hasText = !!$("source").value.trim();
+    const chat = sourceName ? sourceName + " chat" : "current chat";
     $("captureName").textContent = busy
-      ? "Reading messages…"
-      : sourceName
-        ? "Use current " + sourceName + " chat"
-        : "Use current chat";
+      ? "Reading chat…"
+      : hasText
+        ? "Use " + chat + " instead"
+        : "Preview chat";
+    capture.setAttribute(
+      "aria-label",
+      busy || hasText
+        ? $("captureName").textContent
+        : "Preview current " + (sourceName ? sourceName + " " : "") + "chat",
+    );
   }
   async function identify() {
     // Only check the hostname available under activeTab. Never read content on open.
@@ -64,8 +74,7 @@ export function installCapture({ ready, received }) {
     }
   };
   const shortcut = /Mac/.test(navigator.platform) ? "⌘V" : "Ctrl+V";
-  const paste =
-    "Use " + shortcut + " in your next chat. Nothing is sent automatically.";
+  const paste = "Paste in the new chat with " + shortcut + ".";
   function resetCopy() {
     $("pasteHint").textContent = paste;
     $("pasteHint").classList.remove("success");
@@ -87,6 +96,7 @@ export function installCapture({ ready, received }) {
       resetCopy();
     },
     sync() {
+      label();
       error.hidden = true;
       if (input?.text !== $("source").value) input = null;
       if (sampleText !== $("source").value) sampleText = "";
@@ -98,7 +108,10 @@ export function installCapture({ ready, received }) {
         input?.site,
         count + " message" + (count === 1 ? "" : "s") + " loaded",
         p?.name,
-        prepared.used ? prepared.used + " saved notes" : "",
+        prepared.used
+          ? prepared.used +
+            (prepared.used === 1 ? " saved note" : " saved notes")
+          : "",
       ];
       if (!input)
         summary[1] = count
@@ -106,9 +119,8 @@ export function installCapture({ ready, received }) {
           : "";
       $("summary").textContent = summary.filter(Boolean).join(" · ");
       $("demo").hidden = !sampleText;
-      $("captureInfo").hidden = !input;
-      $("captureInfo").textContent = input
-        ? "Check for missing messages. Only text loaded on the page was available."
+      $("summary").title = input
+        ? "Only the messages loaded on this page are included."
         : "";
       if (input?.partial)
         prepared.skipped.unshift(
