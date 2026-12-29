@@ -1,41 +1,30 @@
 {
   "name": "context-bridge",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "wxt",
-    "build": "wxt build",
-    "build:zip": "wxt zip",
-    "postinstall": "wxt prepare",
-    "type-check": "tsc --noEmit"
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "build": "node scripts/build.mjs",
+    "build:zip": "node scripts/build.mjs",
+    "eval": "node tests/evaluate.mjs",
+    "browser:install": "node scripts/browser-install.mjs",
+    "check": "npm run build && npm test && npm run test:browser && npm run eval",
+    "format": "prettier --write extension scripts/*.mjs tests"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/utkarshcodehub/context-bridge.git"
+  "devDependencies": {
+    "fflate": "0.8.4",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3"
   },
-  "keywords": [],
   "author": "Utkarsh",
   "license": "MIT",
-  "type": "module",
-  "bugs": {
-    "url": "https://github.com/utkarshcodehub/context-bridge/issues"
+  "repository": {
+    "url": "https://github.com/utkarshcodehub/context-bridge.git",
+    "type": "git"
   },
-  "homepage": "https://github.com/utkarshcodehub/context-bridge#readme",
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.0",
-    "@types/chrome": "^0.1.42",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "@wxt-dev/module-react": "^1.2.2",
-    "autoprefixer": "^10.5.0",
-    "postcss": "^8.5.14",
-    "tailwindcss": "^4.3.0",
-    "typescript": "^6.0.3",
-    "wxt": "^0.20.25"
-  },
-  "dependencies": {
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+  "engines": {
+    "node": ">=22.0.0"
   }
 }
