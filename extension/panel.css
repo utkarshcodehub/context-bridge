@@ -453,6 +453,17 @@ input::placeholder {
   padding: 12px;
   font-size: 14px;
 }
+#review:has(
+    #warnings:not([hidden]),
+    #reviewProject:not([hidden]),
+    #conflicts:not([hidden])
+  )
+  #draft {
+  height: clamp(140px, 31vh, 345px);
+}
+#review:has(#warnings:not([hidden])):has(#conflicts:not([hidden])) #draft {
+  height: clamp(132px, 25vh, 310px);
+}
 .field .draftFooter {
   padding: 8px 11px;
   border-top: 1px solid var(--line);

@@ -1,6 +1,19 @@
-# Context Bridge
+# Context Bridge 2.2
 
 A Chrome side panel for continuing an interrupted AI conversation in another tool. Choose what travels, keep decisions for the next switch and review the exact text before sharing. No Context Bridge account, hosted backend or API key.
+
+![Context Bridge preparing an editable handoff from the built-in example](docs/screenshots/preview.png)
+
+If the first assistant stops mid-task, **Preview chat → Copy context** works without another response from it. The new assistant receives the draft only when you paste it. [See the manual input flow in dark mode](docs/screenshots/transfer.png).
+
+## How it works
+
+1. Capture the loaded messages on demand, paste text or import a file.
+2. Recognize previous handoffs and separate earlier quoted requests from the latest request. Keep the start and stopping point of oversized code where possible. The preview flags omissions.
+3. Offer one likely project. You decide whether to include it. A project name, repository or distinctive terms in a saved note can trigger a suggestion.
+4. Prioritize the latest exchange and early requirements. Rank notes locally using BM25 and a few topic groups. Give pins and constraints priority. Review potential changes before updating saved memory.
+
+[Engineering notes and reproducible results](docs/EVALUATION.md) · [Privacy](PRIVACY.md) · [Release status](RELEASE.md)
 
 ## Run the extension
 
@@ -28,6 +41,8 @@ The preview highlights skipped text and lets you increase the length. Check for 
 
 ## Project memory
 
+If a saved note conflicts with a recognized correction, the preview omits it and offers **Review change**. Cancel to leave the saved version intact. Confirm a replacement to keep the old version in history. Recheck the draft after changing memory.
+
 - Review the suggested decisions, goals, constraints and progress. Saving is explicit. Use **Replaces** when a new decision changes the previous one. Retired versions stay in history and can be restored. Verify the project before including private information.
 - In **Projects**, search, pin, edit, retire or forget individual notes. Open **Included project notes** in the handoff to inspect the labels and dates of the saved notes used. These are user-editable references.
 - **Export notes** creates an unencrypted JSON backup of active notes. Use **Import project backup** to review and restore into a new project. This does not include full chats, previous revisions or keys.
@@ -43,9 +58,10 @@ npm run browser:install
 npm run check
 ```
 
-- `npm run build` creates the unpacked directory and `dist/Context-Bridge-2.1.1.zip`. The build checks that the ZIP round-trips each runtime file and preserves a legacy 0.x unpacked build before replacing it.
+- `npm run build` creates the unpacked directory and `dist/Context-Bridge-2.2.0.zip`. The build checks that the ZIP round-trips each runtime file and preserves a legacy 0.x unpacked build before replacing it.
 - `npm test` runs the rule, memory, migration and summary tests. `npm run test:browser` uses an isolated Chromium profile with the unpacked build. Use `npm run eval` for the offline comparison. Browser test screenshots stay in `.test-output/`.
-- `extension/worker.js` opens the panel and receives explicit selections. `capture.js` reads loaded messages on demand. `quick.js` manages current-tab actions and copy feedback. `panel.js` coordinates the editor, per-project storage and browser actions. `engine.js` selects relevant excerpts and preserves the request. `memory.js` manages revisions and imports. `ai.js` wraps Chrome's optional summarizer.
+- `npm run screenshots` renders two 1280 × 800 screenshots using the example transcript and an isolated local build.
+- `extension/worker.js` opens the panel and receives explicit selections. `capture.js` reads loaded messages on demand. `quick.js` manages current-tab actions and copy feedback. `panel.js` coordinates the editor, per-project storage and browser actions. `continuity.js` unwraps old drafts and checks corrections. `retrieval.js` ranks notes and matches projects. `engine.js` selects relevant excerpts and preserves the request. `memory.js` manages revisions and imports. `ai.js` wraps Chrome's optional summarizer.
 - `npm run format` formats source and tests. Committed icons can optionally be regenerated with Python and Pillow using `python scripts/icons.py`.
 
 ## Limits

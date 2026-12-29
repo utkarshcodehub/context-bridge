@@ -69,7 +69,7 @@ const topicDeadline =
 const relaxed =
   /\b(?:not (?:a )?(?:hard |strict )?(?:mandatory|required|fixed|deadline)|no (?:longer (?:mandatory|required)|deadline|rush)|optional|flexible|isn['’]t mandatory|withdrawn|not binding)\b/i;
 const offline =
-  /\b(?:offline|without (?:an? )?(?:internet|network) connection|local.only)\b/i;
+  /\b(?:offline|without (?:an? )?(?:internet|network) connection|local[ -]only)\b/i;
 function correction(text) {
   if (text.length > 500 || text.includes("?") || /^[>"'“]/.test(text)) return;
   if (topicDeadline.test(text) && relaxed.test(text)) return "deadline";
@@ -101,7 +101,9 @@ export function reconcile(turns, notes, request) {
   const swaps = new Map();
   for (const [i, t] of [...turns, { role: "User", body: request }].entries()) {
     if (t.role !== "User" || t.prior) continue;
-    for (const text of prose(t.body)) {
+    for (const text of prose(t.body).flatMap((line) =>
+      line.split(/(?<=[.!?])\s+/),
+    )) {
       const swap = text.match(
         /^(?:actually,? )?(?:let['’]s )?(?:switch from|replace) ([\w.+-]+) (?:to|with) ([\w.+-]+)[.!]?$/i,
       );
@@ -161,6 +163,9 @@ export function reconcile(turns, notes, request) {
   let omitted = 0;
   const cleaned = turns.map((t, i) => {
     if (!removed.size && !topics.size && !swaps.size) return t;
+    // A new explicit request can intentionally revisit a retired choice.
+    if (i === turns.length - 1 && t.role === "User" && !t.prior && !request)
+      return t;
     if (removed.has(key(t.body)) && !t.body.includes("?")) {
       omitted++;
       return { ...t, body: "" };

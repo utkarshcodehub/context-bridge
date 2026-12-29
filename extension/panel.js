@@ -490,7 +490,7 @@ function reviewHints() {
     const review = btn("Review change", () =>
       edit(p, { text: change.text, kind: change.note.kind }, change.note),
     );
-    row.append(el("span", "Saved note left out"), review);
+    row.append(el("span", "Conflicting note left out"), review);
     conflicts.append(row);
   }
   const hints =
@@ -601,8 +601,12 @@ function review() {
       "Possible credentials masked. Check for other private details.",
     );
   quick.describe(prepared, p);
-  $("warnings").hidden = !prepared.skipped.length;
-  const reasons = prepared.skipped;
+  const reasons = prepared.skipped.filter(
+    (reason) =>
+      !prepared.conflicts.length ||
+      !reason.includes("conflicts with saved notes"),
+  );
+  $("warnings").hidden = !reasons.length;
   const urgent = reasons.some((reason) =>
     /credential|speaker|one message|no source|exceeds|selected note/i.test(
       reason,
@@ -757,7 +761,21 @@ function refreshSummaryControl() {
 function displayDetails() {
   const list = $("evidence");
   list.replaceChildren();
-  $("sources").hidden = !prepared.memory.length;
+  $("sources").hidden = !prepared.memory.length && !prepared.filtered;
+  $("sources").querySelector("summary").textContent = prepared.filtered
+    ? "Project notes · " + prepared.used + " included"
+    : "Included project notes";
+  if (prepared.filtered)
+    list.append(
+      el(
+        "p",
+        prepared.filtered +
+          " other note" +
+          (prepared.filtered === 1 ? "" : "s") +
+          " did not match this task. Pin a note to prioritize it.",
+        "sub",
+      ),
+    );
   $("sources").open = false;
   for (const note of prepared.memory) {
     const box = card({
@@ -791,6 +809,7 @@ $("shorten").onclick = async () => {
       !confirm("Replace your edits with the original excerpts?")
     )
       return;
+    quick.resetCopy();
     $("draft").value = activeDraft = beforeSummary;
     beforeSummary = null;
     $("aiState").textContent = "";
@@ -827,6 +846,7 @@ $("shorten").onclick = async () => {
     }
     if (result.length > Number($("budget").value))
       throw Error("Summary too long");
+    quick.resetCopy();
     beforeSummary = previous;
     $("draft").value = activeDraft = redact(result);
     setSize();

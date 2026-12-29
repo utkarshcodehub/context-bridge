@@ -172,6 +172,38 @@ try {
     });
     await click("restart");
   }
+  // Replay the actual clipboard draft through different provider DOMs. No requests
+  // go to a real service. The old handoff should not become a nested task.
+  let carry = "Must support screen readers.";
+  for (const [site, url, html] of [...sources, sources[0]]) {
+    const escaped = carry
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+    markup =
+      "<main>" +
+      html
+        .replace("Keep it offline.", () => escaped)
+        .replace("Write the test.", "Continue on " + site + ".") +
+      "</main>";
+    await doc.goto(url);
+    await doc.bringToFront();
+    await ui.waitForFunction(
+      (s) => document.querySelector("#siteName").textContent === s,
+      site,
+    );
+    await click("capture");
+    await ui.locator("#review").waitFor({ state: "visible", timeout: 6000 });
+    await click("copy");
+    carry = await ui.evaluate(() => window.copied);
+    assert(carry.includes("Must support screen readers."));
+    assert.equal(carry.split("NEXT REQUEST\n").length, 2);
+    assert(carry.endsWith("Continue on " + site + "."));
+    await click("restart");
+    await ui.evaluate(() => {
+      window.copied = undefined;
+    });
+  }
   markup = "<main>no messages here</main>";
   await doc.goto("https://claude.ai/new");
   await click("capture");

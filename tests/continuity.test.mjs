@@ -1,6 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compose } from "../extension/engine.js";
+test("separate optional features do not cancel a mandatory deadline", () => {
+  const result = compose({
+    text: "User: The deadline is mandatory. Icons are optional.",
+    notes: [{ text: "Must ship in two days.", kind: "Constraint" }],
+  });
+  assert.equal(result.conflicts.length, 0);
+  assert(result.draft.includes("two days"));
+});
+test("an explicit new request can revisit a retired choice", () => {
+  const result = compose({
+    text: "User: Use Redis.",
+    notes: [{ text: "Use Redis.", retired: true, kind: "Decision" }],
+  });
+  assert(result.draft.endsWith("NEXT REQUEST\nUse Redis."));
+});
 const u = (body) => ({ role: "User", body }),
   a = (body) => ({ role: "Assistant", body });
 test("long reply preserves the beginning and stopping point of interrupted code", () => {

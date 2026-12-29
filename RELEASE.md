@@ -1,6 +1,10 @@
-# Context Bridge v2.1.1 release notes
+# Context Bridge v2.2.0 release notes
 
 ## Local candidate
+
+The ZIP and unpacked build were verified locally. No listing has been submitted. Keep the unpacked installation in its existing folder and click Reload after updating.
+
+Version 2.2 consolidates repeated handoffs, labels partial code and lets users review likely conflicts. A unique project suggestion is available in the preview. Project notes use local relevance ranking. Storage remains compatible with v2.1.1. No new permissions, runtime dependencies or remote inference services were added.
 
 The compact Transfer panel shows the current assistant and a single **Preview chat** button. Paste, import and project options expand when needed. Help and privacy information are available from **?**.
 
@@ -8,9 +12,9 @@ The compact Transfer panel shows the current assistant and a single **Preview ch
 
 ## Checks run on 30 December 2026
 
-The Node test suite covers chat routing, message boundaries, context selection and project memory. The isolated Chromium test loaded the build, exercised first use and file import, saved and corrected a decision, reloaded the extension page and tested project isolation. It verified edited drafts, clipboard denial, v1 migration using synthetic data, backup restore and narrow dark mode.
+All 34 Node tests and both Chromium suites passed. The [targeted continuation checks](docs/EVALUATION.md) passed 12 of 12 cases. The Node test suite covers chat routing, message boundaries, context selection and project memory. The isolated Chromium test loaded the build, exercised first use and file import, saved and corrected a decision, reloaded the extension page and tested project isolation. It verified edited drafts, clipboard denial, v1 migration using synthetic data, backup restore and narrow dark mode.
 
-The current-chat test exercises Chrome scripting on intercepted synthetic pages for all three providers, including an interrupted Claude conversation. Its temporary extension copy has fixture host grants because headless Chromium cannot click the toolbar. The release manifest has no permanent host permissions. This does not verify real provider markup or toolbar permission delivery.
+The current-chat test exercises Chrome scripting on intercepted synthetic pages for all three providers, including an interrupted Claude conversation. A separate replay fed each captured draft through simulated Claude, ChatGPT, Gemini and Claude pages, checking that a screen-reader requirement survived with a single final request. Its temporary extension copy has fixture host grants because headless Chromium cannot click the toolbar. The release manifest has no permanent host permissions. This does not verify real provider markup or toolbar permission delivery.
 
 The panel test opens the extension's panel page in an isolated profile. It simulates delivery from the worker and mocks clipboard writes, tab creation and model inference. Native toolbar and right-click gestures, actual destination sign-in, a physical user's clipboard, model downloads and real assistant responses remain manual checks.
 
@@ -29,14 +33,24 @@ Run `npm run eval` to reproduce. The v1 baseline mirrors its 40-turn and 12,000-
 
 ## Before public distribution
 
-- [ ] Check the rules applicable to user-triggered reading on each service and region before enabling it for public distribution. The [OpenAI consumer terms](https://openai.com/policies/row-terms-of-use/), [Anthropic consumer terms](https://www.anthropic.com/legal/consumer-terms) and [Google terms](https://policies.google.com/terms) should be reviewed for the intended use. Chrome permissions alone do not establish provider permission.
+- [ ] Resolve provider permissions for the intended users and regions before distributing direct capture. The [OpenAI consumer terms](https://openai.com/policies/row-terms-of-use/) restrict programmatic extraction. [Anthropic's consumer terms](https://www.anthropic.com/legal/consumer-terms) restrict automated access with exceptions. [Google's terms](https://policies.google.com/terms?hl=en) address automated access contrary to machine-readable instructions. These are potential restrictions even for a toolbar action. The review did not establish permission for this implementation. Paste and file import do not require scripting the provider page.
 
 - [ ] Check the original profile and a fresh install. Confirm a selected excerpt arrives in the correct Chrome window and review a long chat containing code.
 - [ ] Complete one real interrupted project round trip. Check the answer respects the latest decision, protects the original draft and asks only for missing details.
 - [ ] Verify optional summarization on supported hardware, including a declined download and an unsupported input.
-- [ ] Confirm publisher identity and naming, make the privacy notice and support link available, review the signed package and prepare Store screenshots and disclosures. Submit only with publisher approval.
+- [ ] Confirm publisher identity and naming, make the privacy notice and support link available, review the signed package and complete Store disclosures. Submit only with publisher approval.
 
 ### Store draft
+
+**Category** — Productivity
+
+**Listing images** — [Preview](docs/screenshots/preview.png) and [manual transfer](docs/screenshots/transfer.png) show the real extension beside an illustrative chat. Both follow the [Chrome screenshot dimensions](https://developer.chrome.com/docs/webstore/images). Review them against the final distribution build.
+
+**Data handling** — The extension handles website text and personal communications locally, including potentially sensitive text. No analytics, remote code or developer-hosted backend. Publish [the privacy notice](PRIVACY.md) at an accessible URL and complete the [Chrome Web Store disclosures](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
+
+**Permissions** — The editor uses sidePanel. The right-click action uses contextMenus. Project data and migration use storage. Direct chat capture needs activeTab and scripting for one user-triggered read.
+
+**Description** — Pick up a conversation in a different assistant. Review a short, editable draft, carry forward saved decisions, and copy when ready. Use a pasted transcript or import a text or Markdown file. Keep project notes in this Chrome profile and update them as plans change. No API key required. Only loaded text is available to direct capture. Always check for private details and missing context.
 
 **Single purpose** — Prepare a reviewed project handoff from user-provided text for use with another AI assistant.
 

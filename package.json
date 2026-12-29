@@ -1,6 +1,6 @@
 {
   "name": "context-bridge",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "test:browser": "node tests/browser.mjs && node tests/capture.mjs",
     "build": "node scripts/build.mjs",
     "build:zip": "node scripts/build.mjs",
-    "eval": "node tests/evaluate.mjs",
+    "eval": "node tests/evaluate.mjs && node tests/continuation.mjs --strict",
+    "screenshots": "node scripts/screenshots.mjs",
     "browser:install": "node scripts/browser-install.mjs",
     "check": "npm run build && npm test && npm run test:browser && npm run eval",
     "format": "prettier --write extension scripts/*.mjs tests"
